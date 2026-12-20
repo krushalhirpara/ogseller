@@ -6,12 +6,10 @@ import { Button } from "../../components/ui/button";
 export default function AuthForm({
   mode,
   configured,
-  google,
   plan,
 }: {
   mode: string;
   configured: boolean;
-  google: boolean;
   plan: string;
 }) {
   const [message, action, busy] = useActionState(
@@ -44,8 +42,8 @@ export default function AuthForm({
     <form action={action} className="fields">
       {!configured && (
         <p className="notice">
-          Supabase setup required. Account access is unavailable until the
-          project URL and publishable key are configured.
+          Account access requires your Supabase URL and a publishable key
+          beginning with sb_publishable_ in .env.local.
         </p>
       )}
       {register && plan && (
@@ -158,17 +156,6 @@ export default function AuthForm({
         >
           Resend code
         </button>
-      )}
-      {login && google && configured && (
-        <Button
-          variant="outline"
-          name="provider"
-          value="google"
-          formNoValidate
-          disabled={busy}
-        >
-          Continue with Google
-        </Button>
       )}
       {login ? (
         <div className="between">

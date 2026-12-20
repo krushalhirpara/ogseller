@@ -9,7 +9,7 @@ export const settings = [
   "team",
 ];
 export const fields = {
-  name: "Business name",
+  name: "Business name", brand:"Brand name",
   business_type: "Business type",
   owner_name: "Owner name",
   mobile: "Mobile number",
@@ -22,6 +22,7 @@ export const fields = {
 };
 export type Business = Record<keyof typeof fields, string> & { id: string };
 export interface Workspace {
+  avatar?: string;
   id: string;
   email: string;
   full_name: string;

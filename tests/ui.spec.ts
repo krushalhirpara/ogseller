@@ -1,6 +1,6 @@
 ﻿import { test, expect } from "@playwright/test";
-test.use({ channel: "msedge", baseURL: "http://127.0.0.1:3000" });
-for (const width of [360, 390, 768, 1024, 1440, 1920, 320])
+test.use({ channel: "msedge", baseURL: "http://localhost:3000" });
+for (const width of [320,360,390,414,768,1024,1280,1440,1920])
   test("demo " + width, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
-test.use({ channel: "msedge", baseURL: "http://127.0.0.1:3000" });
-for (const width of [360, 390, 768, 1024, 1440, 1920])
+test.use({ channel: "msedge", baseURL: "http://localhost:3000" });
+for (const width of [320,360,390,414,768,1024,1280,1440,1920])
   test("account layouts " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
     for (const path of [
@@ -11,11 +11,15 @@ for (const width of [360, 390, 768, 1024, 1440, 1920])
       "/verify-email",
     ]) {
       await page.goto(path);
-      await expect(page.locator("form")).toBeVisible();
+      await expect(page.locator("form.fields")).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
       if (path === "/login") {
+        if (process.env.GOOGLE_LOGIN === "true")
+          await expect(
+            page.getByRole("button", { name: "Continue with Google" }),
+          ).toBeVisible();
         await page.getByLabel("Show or hide password").click();
         await expect(page.locator("[name=password]")).toHaveAttribute(
           "type",
@@ -25,10 +29,14 @@ for (const width of [360, 390, 768, 1024, 1440, 1920])
         await expect(page.locator("html")).toHaveClass(/dark/);
       }
       if (path === "/register") {
+        if (process.env.GOOGLE_LOGIN === "true")
+          await expect(
+            page.getByRole("button", { name: "Sign up with Google" }),
+          ).toBeVisible();
         await expect(page.locator("html")).toHaveClass(/dark/);
         expect(
           await page
-            .locator("form")
+            .locator("form.fields")
             .evaluate((el: HTMLFormElement) => el.checkValidity()),
         ).toBe(false);
         await page.screenshot({

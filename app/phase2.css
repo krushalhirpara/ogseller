@@ -1,3 +1,34 @@
+.googleAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #bcc6d4;
+  border-radius: 11px;
+  background: white;
+  color: #202124;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.googleAction:hover:enabled {
+  background: #f7faff;
+  color: #202124;
+  box-shadow: 0 4px 12px #2563eb19;
+  transform: translateY(-1px);
+}
+.dark .googleAction {
+  border-color: #94a3b8;
+}
+.googleAction:disabled {
+  opacity: 1;
+  color: #64748b;
+}
 nav {
   gap: 18px;
   align-items: center;
@@ -301,8 +332,8 @@ progress {
   header .logo {
     font-size: 19px;
   }
-  .setup .logo svg,
-  header .logo svg {
+  .setup .logo img,
+  header .logo img {
     width: 27px;
   }
   .real .bar > div {
@@ -316,3 +347,5 @@ progress {
     justify-content: space-between;
   }
 }
+
+.fields, .dataGrid,.fields .panel,.fields>*,.panel{min-width:0}.fields{grid-template-columns:minmax(0,1fr)}.dropzone{border:2px dashed var(--blue);padding:22px;background:var(--wash);border-radius:16px}.fields .metrics{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}.fields .metrics strong{font-size:20px}.dataGrid button{color:var(--blue)}:focus-visible{outline:3px solid #538bff;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media print{aside,header,.bar,.bottom,button,.heading,.dataGrid label,footer{display:none!important}.scroll{overflow:visible}table{white-space:normal;font-size:9px}}

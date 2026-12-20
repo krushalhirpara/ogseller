@@ -11,22 +11,47 @@ insert into auth.users values ('${ids[0]}',now()),('${ids[1]}',now()),('${ids[2]
 await db.exec(
   readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"),
 );
+await db.exec(readFileSync("supabase/migrations/202612200002_operations.sql","utf8"));
 const as = async (i) =>
   db.exec(`set role authenticated; set test.uid='${ids[i]}'`);
 const rows = async (sql) => (await db.query(sql)).rows;
 const create = async (channel = "Amazon") =>
   (
     await rows(
-      `select create_workspace('{"name":"Store","owner_name":"Test","business_type":"Company","mobile":"9876543210","email":"a@example.com","address":"A","city":"Mumbai","state":"MH","pin":"400001"}',array['${channel}'],12.50,'Manual') as id`,
+      `select create_seller_workspace('{"brand":"Demo","name":"Store","owner_name":"Test","business_type":"Company","mobile":"9876543210","email":"a@example.com","address":"A","city":"Mumbai","state":"MH","pin":"400001"}',array['${channel}'],12.50,'Manual') as id`,
     )
   )[0].id;
 await as(2);
 await assert.rejects(create(), /Verification/);
 await as(0);
+const initProfile = async (name) =>
+  rows(
+    `insert into profiles(id,full_name) values ('${ids[0]}','${name}') on conflict(id) do nothing`,
+  );
+await initProfile("Original");
+await initProfile("Returning");
 const a = await create();
+await initProfile("Again");
+assert.deepEqual(await rows("select full_name,is_super_admin from profiles"), [
+  { full_name: "Original", is_super_admin: false },
+]);
+assert.equal((await rows("select * from business_members")).length, 1);
 await assert.rejects(create("invalid"), /check constraint/);
 assert.equal((await rows("select * from businesses")).length, 1);
+const batchSql=`select post_report('${a}','Amazon','Order',repeat('a',64),'sample.csv','{}','[{"reference":"01","date":"2026-05-01"}]') as id`
+const batch=(await rows(batchSql))[0].id
+await assert.rejects(rows(batchSql),/duplicate/)
+await assert.rejects(rows(batchSql.replace("repeat('a'","repeat('b'")),/duplicate/)
+await as(1)
+assert.deepEqual(await rows("select * from seller_entries"),[])
+await assert.rejects(rows(batchSql),/Unauthorized/)
+await assert.rejects(rows("select reverse_report('"+a+"','"+batch+"')"),/Unauthorized/)
+await as(0)
+await rows("select reverse_report('"+a+"','"+batch+"')")
+assert.equal((await rows("select * from seller_entries where not reversed")).length,0)
+await rows(batchSql)
 await as(1);
+await assert.rejects(initProfile("Other"), /row-level/);
 for (const t of [
   "profiles",
   "businesses",

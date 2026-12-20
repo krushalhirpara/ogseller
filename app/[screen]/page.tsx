@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { Logo, Theme } from "../shared";
 import { configured, google } from "../../lib/config";
 import AuthForm from "./form";
+import Google from "./google";
+import { oauthMessage } from "../../lib/oauth";
 const titles: Record<string, string> = {
   login: "Welcome back",
   register: "Create your account",
@@ -11,7 +13,7 @@ const titles: Record<string, string> = {
 };
 const info: Record<string, string> = {
   privacy:
-    "SellerHisab stores your contact details, business preferences and team memberships in Supabase. Business members can see shared business details and team identifiers. We use session cookies for access and local storage for your theme.",
+    "OgSeller stores your contact details, business preferences and team memberships in Supabase. Business members can see shared business details and team identifiers. We use session cookies for access and local storage for your theme.",
   terms:
     "Use the preview only with business information you are authorised to manage. Demo figures are synthetic. No payments or report imports are available.",
   refunds:
@@ -42,11 +44,11 @@ export default async function Page({
         <div>
           <small>Seller workspace</small>
           <h2>
-            Every order.
+            Your Sales.
             <br />
-            Every payout.
+            Your Profits.
             <br />
-            <span>One clear picture.</span>
+            <span>Your Control.</span>
           </h2>
           <p>
             Bring your marketplaces together and manage your business in one
@@ -61,12 +63,18 @@ export default async function Page({
           <Theme />
         </div>
         <h2>{titles[screen]}</h2>
-        {q.oauthError && <p>Google sign-in failed. Try again.</p>}
+        {q.oauthError && (
+          <p className="notice mb-4" role="alert">
+            {oauthMessage(q.oauthError)}
+          </p>
+        )}
+        {google && (screen === "login" || screen === "register") && (
+          <Google register={screen === "register"} configured={configured} />
+        )}
         {q.reset && <p>Password updated. Sign in again.</p>}
         <AuthForm
           mode={screen}
           configured={configured}
-          google={google}
           plan={
             ["Free", "Starter", "Growth", "Professional", "Annual"].includes(
               q.plan,

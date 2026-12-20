@@ -54,9 +54,9 @@ export function Navigation({
             <div className="drop panel">
               {i ? (
                 <>
-                  <small>Coming soon</small>
+                  <a href="/tools">All seller tools</a>
                   {tools.map((t) => (
-                    <p key={t}>{t}</p>
+                    <a key={t} href="/tools">{t}</a>
                   ))}
                 </>
               ) : (
@@ -163,9 +163,9 @@ export function Footer() {
         ))}
       </div>
       <div>
-        <strong>Free tools · Upcoming</strong>
+        <strong><a href="/tools">Free tools</a></strong>
         {tools.map((t) => (
-          <p key={t}>{t}</p>
+          <a key={t} href="/tools">{t}</a>
         ))}
       </div>
       <div>

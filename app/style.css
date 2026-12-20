@@ -1,7 +1,7 @@
 @import "tailwindcss";
 :root {
   --card: white;
-  --bg: #f5f7fb;
+  --bg: #f6f8fc;
   --ink: #101828;
   --muted: #566680;
   --line: #e2e8f0;
@@ -78,7 +78,7 @@ strong {
   align-items: center;
   font-size: 23px;
 }
-.logo svg {
+.logo img {
   margin-right: 8px;
 }
 .logo span,
@@ -241,7 +241,7 @@ aside .logo {
 aside .logo span {
   color: #659aff;
 }
-aside .logo svg {
+aside .logo img {
   width: 28px;
 }
 small {

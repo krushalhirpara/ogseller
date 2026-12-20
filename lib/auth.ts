@@ -2,7 +2,42 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { client } from "./server";
-import { configured, setup, google } from "./config";
+import { configured, setup, google, url } from "./config";
+import { headers } from "next/headers";
+import { callbackUrl, trustedAuthorization } from "./oauth";
+
+export async function startGoogle(): Promise<string> {
+  if (!configured) return setup;
+  if (!google) return "Google sign-in is disabled.";
+  const callback = callbackUrl(process.env.SITE_URL);
+  if (!callback)
+    return "Set SITE_URL to localhost or your HTTPS application origin.";
+  const origin = (await headers()).get("origin");
+  if (origin !== callback.origin)
+    return (
+      "Open " +
+      callback.origin +
+      "/login in this browser to start Google sign-in."
+    );
+  let target: string;
+  try {
+    const db = await client(true);
+    const { data, error } = await db.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: callback.href,
+        queryParams: { prompt: "select_account" },
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !trustedAuthorization(data.url, url, callback.href))
+      return "Could not start Google sign-in. Check Google provider settings.";
+    target = data.url;
+  } catch {
+    return "Google sign-in is unavailable. Check Supabase configuration and retry.";
+  }
+  redirect(target);
+}
 export async function authenticate(
   mode: string,
   _previous: string,
@@ -13,8 +48,7 @@ export async function authenticate(
   const email = field("email"),
     password = String(f.get("password") ?? ""),
     token = field("token");
-  const oauth = f.get("provider") === "google";
-  if (!oauth && !z.email().safeParse(email).success)
+  if (!z.email().safeParse(email).success)
     return "Enter a valid email address.";
   if (["register", "reset-password"].includes(mode)) {
     if (password.length < 10 || password.length > 128)
@@ -24,19 +58,7 @@ export async function authenticate(
   let dest = "/dashboard";
   try {
     const db = await client(mode === "login" && !!f.get("remember"));
-    if (oauth) {
-      if (!google || mode !== "login") return "Google login is unavailable.";
-      const { data, error } = await db.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo:
-            (process.env.SITE_URL || "http://localhost:3000") +
-            "/auth/callback",
-        },
-      });
-      if (error) return "Could not start Google login.";
-      dest = data.url;
-    } else if (mode === "register") {
+    if (mode === "register") {
       if (
         !field("name") ||
         !field("business") ||

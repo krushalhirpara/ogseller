@@ -53,9 +53,9 @@ export default function Home() {
             Built for Indian e-commerce sellers
           </div>
           <h1>
-            Every order. Every payout.
+            Your Sales. Your Profits.
             <br />
-            <span>One clear picture.</span>
+            <span>Your Control.</span>
           </h1>
           <p>
             Reconcile marketplace payments, spot missing payouts and track real
@@ -140,8 +140,8 @@ export default function Home() {
               "The demo is free to explore without signing in.",
             ],
             [
-              "Which free tools are planned?",
-              "Margin and GST calculators, label processing and PDF utilities are on the roadmap.",
+              "Where can I find free tools?",
+              "Open Free Tools for calculators, label processing and PDF utilities.",
             ],
           ].map(([q, a]) => (
             <details key={q}>

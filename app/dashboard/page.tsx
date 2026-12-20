@@ -1,18 +1,20 @@
+import {modules} from '../../lib/modules'
 import { account } from "../../lib/server";
 import { settings, type Business } from "../../lib/workspace";
 import { notFound, redirect } from "next/navigation";
 import WorkspaceView from "./workspace";
+import { googleProfile } from "../../lib/oauth";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
   searchParams,
 }: {
-  params: Promise<{ tab?: string }>;
+  params: Promise<{ tab?: string;module?:string }>;
   searchParams: Promise<Record<string, string>>;
 }) {
   const { user, db } = await account();
-  const tab = (await params).tab || "dashboard";
-  if (tab !== "dashboard" && !settings.includes(tab)) notFound();
+  const tab = (await params).tab || (await params).module || "dashboard";
+  if (tab !== "dashboard" && !settings.includes(tab)&&!Object.hasOwn(modules,tab)) notFound();
   const q = await searchParams;
   if (q.switchError)
     return (
@@ -73,9 +75,10 @@ export default async function Page({
       logoutError={!!q.logoutError}
       w={{
         id: user.id,
+        avatar: googleProfile(user).avatar,
         email: user.email || "",
         full_name: profile.data.full_name,
-        mobile: profile.data.mobile,
+        mobile: profile.data.mobile ?? "",
         role,
         business,
         companies: companies.data,

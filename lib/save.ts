@@ -77,7 +77,14 @@ export async function save(
   )
     return "Enter packaging cost in rupees with up to two decimal places.";
   if (mode === "onboarding") {
-    const { error } = await db.rpc("create_workspace", {
+    // A Google profile can exist before the first workspace.
+    const contact = await db
+      .from("profiles")
+      .update({ mobile: info.mobile })
+      .eq("id", user.id)
+      .is("mobile", null);
+    if (contact.error) return failure;
+    const { error } = await db.rpc("create_seller_workspace", {
       info,
       channels: markets,
       cost,

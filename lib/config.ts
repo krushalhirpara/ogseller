@@ -1,6 +1,11 @@
 import type { CookieOptions } from "@supabase/ssr";
 export const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-export const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "";
+// Read only on the server. Reject privileged credentials before creating a client.
+const candidate =
+  process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]?.trim() || "";
+export const key = /^sb_publishable_[A-Za-z0-9_-]+$/.test(candidate)
+  ? candidate
+  : "";
 export const configured =
   !!key &&
   /^(https:\/\/[^/ ]+|http:\/\/(localhost|127\.0\.0\.1):\d+)\/?$/.test(url);

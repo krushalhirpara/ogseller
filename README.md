@@ -1,4 +1,4 @@
-# SellerHisab
+# OgSeller
 Phase 2 review build for Indian marketplace sellers. The public demo is synthetic. Real accounts require [Supabase setup](SUPABASE.md).
 
 Use Node 26 and npm. Run `npm ci`, then `npm run dev -- --hostname 127.0.0.1`. Visit http://localhost:3000, /demo, /register or /login. For production compilation run `npm run build` followed by `npm start` on a free port.

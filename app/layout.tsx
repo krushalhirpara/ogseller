@@ -4,7 +4,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 
 export const metadata = {
-  title: "SellerHisab | Marketplace accounting",
+  title: "OgSeller | Marketplace accounting",
   description: "Explore orders, payouts and profit across Indian marketplaces.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useActionState } from "react";
+import Operations from "./operations";import {modules} from "../../lib/modules";import { useState, useActionState } from "react";
 import {
   Bell,
   PanelLeft,
@@ -41,10 +41,10 @@ export default function WorkspaceView({
   const [msg, read] = useActionState(save.bind(null, "notifications", id), "");
   const path = (n: string) =>
     "/dashboard" +
-    (n === "dashboard" ? "" : "/settings/" + n) +
+    (n === "dashboard" ? "" : (Object.hasOwn(modules,n)?"/":"/settings/") + n) +
     "?business=" +
     id;
-  const links = ["dashboard", ...settings];
+  const links = ["dashboard", ...settings, ...Object.keys(modules)];
   const team = w.team.filter((t) =>
     (t.role + t.user_id).includes(query.toLowerCase()),
   );
@@ -74,7 +74,7 @@ export default function WorkspaceView({
             Shield,
             Settings,
             Users,
-          ][i];
+          ][i]||LayoutDashboard;
           return (
             <div key={n}>
               {i === 1 && <small>Settings</small>}
@@ -83,12 +83,12 @@ export default function WorkspaceView({
                 onClick={() => location.assign(path(n))}
               >
                 <Icon />
-                {n}
+                {modules[n]||n}
               </button>
             </div>
           );
         })}
-        <small>Workspace</small>
+        <small>Workspace</small><button onClick={()=>location.assign("/tools")}>Seller tools</button>
         <button onClick={() => location.assign("/onboarding")}>
           + Add business
         </button>
@@ -132,7 +132,18 @@ export default function WorkspaceView({
               {w.notes.filter((n) => !n.read_at).length || ""}
             </button>
             <button aria-label="Profile menu" onClick={() => show("profile")}>
-              <UserRound />
+              {w.avatar ? (
+                <img
+                  src={w.avatar}
+                  alt={w.full_name}
+                  width={34}
+                  height={34}
+                  className="rounded-full"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <UserRound />
+              )}
             </button>
           </div>
           {(panel || query) && (
@@ -222,19 +233,19 @@ export default function WorkspaceView({
           {logoutError && (
             <p role="alert">Sign out failed. Please try again.</p>
           )}
-          {tab === "dashboard" ? (
+          {(tab === "dashboard"||Object.hasOwn(modules,tab)) ? (
             <>
               <div className="between heading">
                 <div>
                   <small>Welcome, {w.full_name}</small>
-                  <h2>{w.business.name}</h2>
+                  <h2>{modules[tab]||w.business.name}</h2>
                   <p>
                     {w.role.replace("_", " ")} · {w.markets.length} marketplaces
                   </p>
                 </div>
-                <button className="upload" disabled>
+                <button className="upload" onClick={()=>location.assign(path("upload"))}>
                   <UploadCloud />
-                  Upload Reports · Upcoming
+                  Upload Reports
                 </button>
               </div>
               <div className="heading flex gap-2 flex-wrap">
@@ -266,28 +277,7 @@ export default function WorkspaceView({
                   />
                 </label>
               </div>
-              <div className="metrics">
-                {["Revenue", "Net profit", "Orders", "Pending settlement"].map(
-                  (n) => (
-                    <div className="panel" key={n}>
-                      {n}
-                      <strong>—</strong>
-                    </div>
-                  ),
-                )}
-              </div>
-              <div className="panel empty">
-                <UploadCloud />
-                <h3>No reports yet</h3>
-                <p>
-                  {market} · {start || "Beginning"} to {end || "today"}
-                </p>
-                <p>
-                  Your financial overview will appear here once report imports
-                  are available.
-                </p>
-                <a href={path("marketplaces")}>Manage marketplaces →</a>
-              </div>
+              <Operations key={tab+id} tab={tab} w={w} market={market} start={start} end={end}/>
             </>
           ) : (
             <div className="max-w-3xl">

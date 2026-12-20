@@ -1,5 +1,5 @@
 {
-  "name": "sellerhisab",
+  "name": "ogseller",
   "version": "1.0.0",
   "description": "",
   "scripts": {
@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "oxlint app components tests lib proxy.ts",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:db": "node tests/database.mjs"
+    "test:finance":"node tests/finance.mjs","test:parser":"python worker/test_parse.py","test:db": "node tests/database.mjs"
   },
   "keywords": [],
   "author": "",
@@ -24,21 +24,31 @@
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^9.3.1",
     "@types/node": "^26.6.12",
+    "@types/papaparse": "^5.5.3",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "framer-motion": "^15.0.3",
+    "jsbarcode": "^3.12.3",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "papaparse": "^5.7.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",
+    "read-excel-file": "^9.3.30",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
+    "write-excel-file": "^4.1.21",
     "zod": "^4.6.7"
   },
   "devDependencies": {
