@@ -1,0 +1,337 @@
+"use client";
+import { useState, useActionState } from "react";
+import {
+  Bell,
+  PanelLeft,
+  Search,
+  UploadCloud,
+  Building2,
+  LayoutDashboard,
+  UserRound,
+  Settings,
+  Store,
+  Shield,
+  Users,
+  X,
+} from "lucide-react";
+import { Logo, Theme } from "../shared";
+import Editor, { TeamRow } from "../editor";
+import { settings, type Workspace } from "../../lib/workspace";
+import { logout } from "../../lib/auth";
+import { save, switchBusiness } from "../../lib/save";
+export default function WorkspaceView({
+  w,
+  tab,
+  saved,
+  logoutError,
+}: {
+  w: Workspace;
+  tab: string;
+  saved: boolean;
+  logoutError: boolean;
+}) {
+  const [menu, toggle] = useState(false),
+    [panel, open] = useState(""),
+    [query, search] = useState(""),
+    [market, filter] = useState("All marketplaces"),
+    [start, from] = useState(""),
+    [end, to] = useState("");
+  const id = w.business.id,
+    owner = ["owner", "super_admin"].includes(w.role);
+  const [msg, read] = useActionState(save.bind(null, "notifications", id), "");
+  const path = (n: string) =>
+    "/dashboard" +
+    (n === "dashboard" ? "" : "/settings/" + n) +
+    "?business=" +
+    id;
+  const links = ["dashboard", ...settings];
+  const team = w.team.filter((t) =>
+    (t.role + t.user_id).includes(query.toLowerCase()),
+  );
+  function show(n: string) {
+    open(panel === n ? "" : n);
+    search("");
+  }
+  return (
+    <div className={"shell real " + (menu ? "toggled" : "")}>
+      <aside>
+        <div className="between">
+          <Logo />
+          <button
+            className="mobile"
+            onClick={() => toggle(false)}
+            aria-label="Close menu"
+          >
+            <X />
+          </button>
+        </div>
+        {links.map((n, i) => {
+          const Icon = [
+            LayoutDashboard,
+            UserRound,
+            Building2,
+            Store,
+            Shield,
+            Settings,
+            Users,
+          ][i];
+          return (
+            <div key={n}>
+              {i === 1 && <small>Settings</small>}
+              <button
+                className={"capitalize " + (n === tab ? "active" : "")}
+                onClick={() => location.assign(path(n))}
+              >
+                <Icon />
+                {n}
+              </button>
+            </div>
+          );
+        })}
+        <small>Workspace</small>
+        <button onClick={() => location.assign("/onboarding")}>
+          + Add business
+        </button>
+        <form action={logout}>
+          <button>Logout</button>
+        </form>
+      </aside>
+      <div className="work">
+        <div className="bar between">
+          <div className="flex gap-3 items-center">
+            <button aria-label="Toggle sidebar" onClick={() => toggle(!menu)}>
+              <PanelLeft />
+            </button>
+            <select
+              aria-label="Business"
+              value={id}
+              onChange={(e) => void switchBusiness(e.target.value)}
+            >
+              {w.companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <label>
+              <Search />
+              <input
+                placeholder="Search your workspace"
+                value={query}
+                onChange={(e) => {
+                  search(e.target.value);
+                  open("");
+                }}
+              />
+            </label>
+          </div>
+          <div className="flex items-center gap-4">
+            <Theme />
+            <button aria-label="Notifications" onClick={() => show("notes")}>
+              <Bell />
+              {w.notes.filter((n) => !n.read_at).length || ""}
+            </button>
+            <button aria-label="Profile menu" onClick={() => show("profile")}>
+              <UserRound />
+            </button>
+          </div>
+          {(panel || query) && (
+            <div className="popover panel">
+              <button
+                className="float-right"
+                onClick={() => show("")}
+                aria-label="Close"
+              >
+                <X />
+              </button>
+              {query ? (
+                <>
+                  <strong>Search results</strong>
+                  {[
+                    ...links,
+                    ...w.markets,
+                    ...w.companies.map((c) => c.name),
+                  ].some((n) =>
+                    n.toLowerCase().includes(query.toLowerCase()),
+                  ) ? null : (
+                    <p>No matches</p>
+                  )}
+                  {links
+                    .filter((n) => n.includes(query.toLowerCase()))
+                    .map((n) => (
+                      <a key={n} href={path(n)}>
+                        {n}
+                      </a>
+                    ))}
+                  {w.markets
+                    .filter((n) =>
+                      n.toLowerCase().includes(query.toLowerCase()),
+                    )
+                    .map((n) => (
+                      <a key={n} href={path("marketplaces")}>
+                        {n}
+                      </a>
+                    ))}
+                  {w.companies
+                    .filter((c) =>
+                      c.name.toLowerCase().includes(query.toLowerCase()),
+                    )
+                    .map((c) => (
+                      <a key={c.id} href={"/dashboard?business=" + c.id}>
+                        {c.name}
+                      </a>
+                    ))}
+                </>
+              ) : panel === "notes" ? (
+                <>
+                  <strong>Notifications</strong>
+                  {w.notes.length ? (
+                    w.notes.map((n, i) => (
+                      <p key={i}>
+                        {n.read_at ? "" : "• "}
+                        {n.message}
+                      </p>
+                    ))
+                  ) : (
+                    <p>No notifications</p>
+                  )}
+                  <form action={read}>
+                    <button>Mark all read</button>
+                    {msg}
+                  </form>
+                </>
+              ) : (
+                <>
+                  <strong>{w.full_name}</strong>
+                  <p>{w.email}</p>
+                  <a href={path("profile")}>Edit profile</a>
+                  <form action={logout}>
+                    <button>Logout</button>
+                  </form>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="content">
+          {saved && (
+            <p role="status" className="notice">
+              Changes saved
+            </p>
+          )}
+          {logoutError && (
+            <p role="alert">Sign out failed. Please try again.</p>
+          )}
+          {tab === "dashboard" ? (
+            <>
+              <div className="between heading">
+                <div>
+                  <small>Welcome, {w.full_name}</small>
+                  <h2>{w.business.name}</h2>
+                  <p>
+                    {w.role.replace("_", " ")} · {w.markets.length} marketplaces
+                  </p>
+                </div>
+                <button className="upload" disabled>
+                  <UploadCloud />
+                  Upload Reports · Upcoming
+                </button>
+              </div>
+              <div className="heading flex gap-2 flex-wrap">
+                <select
+                  aria-label="Marketplace"
+                  value={market}
+                  onChange={(e) => filter(e.target.value)}
+                >
+                  {["All marketplaces", ...w.markets].map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+                <label>
+                  From
+                  <input
+                    type="date"
+                    max={end}
+                    value={start}
+                    onChange={(e) => from(e.target.value)}
+                  />
+                </label>
+                <label>
+                  To
+                  <input
+                    type="date"
+                    min={start}
+                    value={end}
+                    onChange={(e) => to(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="metrics">
+                {["Revenue", "Net profit", "Orders", "Pending settlement"].map(
+                  (n) => (
+                    <div className="panel" key={n}>
+                      {n}
+                      <strong>—</strong>
+                    </div>
+                  ),
+                )}
+              </div>
+              <div className="panel empty">
+                <UploadCloud />
+                <h3>No reports yet</h3>
+                <p>
+                  {market} · {start || "Beginning"} to {end || "today"}
+                </p>
+                <p>
+                  Your financial overview will appear here once report imports
+                  are available.
+                </p>
+                <a href={path("marketplaces")}>Manage marketplaces →</a>
+              </div>
+            </>
+          ) : (
+            <div className="max-w-3xl">
+              <h2 className="capitalize pb-5">{tab} settings</h2>
+              {tab === "team" && (
+                <div className="panel scroll mb-4">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Team ID</th>
+                        <th>Role</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {team.map((t) => (
+                        <tr key={t.user_id}>
+                          <td>{t.user_id === w.id ? "You" : t.user_id}</td>
+                          <td>
+                            {owner &&
+                            t.role !== "owner" &&
+                            t.user_id !== w.id ? (
+                              <TeamRow w={w} id={t.user_id} role={t.role} />
+                            ) : (
+                              t.role
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {(tab !== "team" || owner) && <Editor mode={tab} w={w} />}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="bottom">
+        {["dashboard", "business", "team", "profile"].map((n) => (
+          <a key={n} href={path(n)}>
+            {n}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}

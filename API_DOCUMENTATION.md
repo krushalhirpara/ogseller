@@ -1,0 +1,6 @@
+# Routes
+GET / serves the homepage. /demo accepts the market query Meesho, Myntra, Flipkart or Amazon. Public account routes include /register, /login, /verify-email, /forgot-password and /reset-password. /auth/callback handles optional Google PKCE codes.
+
+Verified users can open /onboarding, /dashboard and /dashboard/settings/{profile,business,marketplaces,security,preferences,team}. The business query selects an accessible UUID. Next.js server actions in lib/auth.ts and lib/save.ts perform mutations.
+
+Future FastAPI adapters can use the PostgREST RPCs create_workspace(info jsonb, channels text[], cost numeric, mode text) returning a UUID and set_markets(b uuid, channels text[]) returning void. Forward the authenticated user JWT and publishable key. Business input names are defined in lib/workspace.ts. Never use a privileged credential for tenant requests.

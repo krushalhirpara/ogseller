@@ -1,0 +1,185 @@
+"use client";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Logo } from "./shared";
+import { Button } from "../components/ui/button";
+import { channels } from "../lib/workspace";
+const tools = [
+  "Profit margin calculator",
+  "GST calculator",
+  "Label & PDF tools",
+];
+const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL,
+  social = process.env.NEXT_PUBLIC_SOCIAL_URL;
+export function Navigation({
+  open,
+  close,
+}: {
+  open: boolean;
+  close: () => void;
+}) {
+  const [menu, set] = useState("");
+  return (
+    <nav
+      className={open ? "opened" : ""}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          set("");
+          close();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) set("");
+      }}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest("a")) {
+          close();
+          set("");
+        }
+      }}
+    >
+      <a href="/">Home</a>
+      <a href="#Features">Features</a>
+      {["Marketplaces", "Free Tools"].map((n, i) => (
+        <div className="relative" key={n}>
+          <button
+            aria-expanded={menu === n}
+            className="flex items-center gap-1"
+            onClick={() => set(menu === n ? "" : n)}
+          >
+            {n}
+            <ChevronDown size={14} />
+          </button>
+          {menu === n && (
+            <div className="drop panel">
+              {i ? (
+                <>
+                  <small>Coming soon</small>
+                  {tools.map((t) => (
+                    <p key={t}>{t}</p>
+                  ))}
+                </>
+              ) : (
+                channels.map((c) => (
+                  <a key={c} href={"/demo?market=" + c}>
+                    {c} demo
+                  </a>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+      <a href="#Pricing">Pricing</a>
+      <a href="#FAQ">FAQ</a>
+      <a href="#contact">Contact</a>
+      <a className="mobile" href="/register">
+        Get Started Free
+      </a>
+    </nav>
+  );
+}
+const monthly = [
+  ["Free", "₹0", "Business profile", "Marketplace setup"],
+  ["Starter", "₹199", "Everything in Free", "Order reports"],
+  ["Growth", "₹499", "Everything in Starter", "Profit analytics"],
+  ["Professional", "₹999", "Everything in Growth", "Multi-business reporting"],
+];
+export function Pricing() {
+  const [year, set] = useState(false);
+  return (
+    <section id="Pricing">
+      <small>Proposed pricing</small>
+      <h2>Plans for every stage</h2>
+      <p>
+        Features and prices are provisional. Billing is inactive. Choosing a
+        plan records your interest only.
+      </p>
+      <div className="my-6 flex justify-center gap-4">
+        {["Monthly", "Yearly"].map((n, i) => (
+          <Button
+            className="px-5 h-10"
+            key={n}
+            variant={year === !!i ? "primary" : "outline"}
+            onClick={() => set(!!i)}
+          >
+            {n}
+          </Button>
+        ))}
+      </div>
+      <div className="tiles">
+        {(year
+          ? [
+              monthly[0],
+              ["Annual", "₹4,999", "Growth features", "Annual access"],
+            ]
+          : monthly
+        ).map(([name, price, ...features]) => {
+          const best = name === "Growth" || name === "Annual";
+          return (
+            <article key={name} className={"box plan " + (best ? "best" : "")}>
+              <strong>{name}</strong>
+              {best && <em>Recommended</em>}
+              <h3>
+                {price}
+                {name === "Free" ? "" : year ? "/year" : "/month"}
+              </h3>
+              {features.map((t) => (
+                <p key={t}>✓ {t}</p>
+              ))}
+              <Button
+                variant={best ? "primary" : "outline"}
+                asChild
+                className="w-full h-11 mt-5"
+              >
+                <a href={"/register?plan=" + name}>Choose {name}</a>
+              </Button>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+export function Footer() {
+  return (
+    <footer id="contact" className="wrap">
+      <div>
+        <Logo />
+        <p>Marketplace accounting for Indian sellers.</p>
+        {email ? (
+          <a href={"mailto:" + email}>{email}</a>
+        ) : (
+          <p>Support email pending setup</p>
+        )}
+        {social?.startsWith("https://") && <a href={social}>Social profile</a>}
+      </div>
+      <div>
+        <strong>Marketplaces</strong>
+        {channels.map((c) => (
+          <a key={c} href={"/demo?market=" + c}>
+            {c}
+          </a>
+        ))}
+      </div>
+      <div>
+        <strong>Free tools · Upcoming</strong>
+        {tools.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+      </div>
+      <div>
+        <strong>Resources</strong>
+        <a href="#How-it-works">How it works</a>
+        <a href="/demo">Sample report</a>
+        <a href="#FAQ">FAQ</a>
+      </div>
+      <div>
+        <strong>Legal</strong>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refunds">Refunds</a>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,109 @@
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const db = new PGlite();
+const ids = [1, 2, 3].map((n) => "00000000-0000-4000-8000-00000000000" + n);
+await db.exec(`create role anon; create role authenticated; create schema auth;
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
+create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.uid',true)::uuid $$;
+grant usage on schema auth to authenticated;
+insert into auth.users values ('${ids[0]}',now()),('${ids[1]}',now()),('${ids[2]}',null);`);
+await db.exec(
+  readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"),
+);
+const as = async (i) =>
+  db.exec(`set role authenticated; set test.uid='${ids[i]}'`);
+const rows = async (sql) => (await db.query(sql)).rows;
+const create = async (channel = "Amazon") =>
+  (
+    await rows(
+      `select create_workspace('{"name":"Store","owner_name":"Test","business_type":"Company","mobile":"9876543210","email":"a@example.com","address":"A","city":"Mumbai","state":"MH","pin":"400001"}',array['${channel}'],12.50,'Manual') as id`,
+    )
+  )[0].id;
+await as(2);
+await assert.rejects(create(), /Verification/);
+await as(0);
+const a = await create();
+await assert.rejects(create("invalid"), /check constraint/);
+assert.equal((await rows("select * from businesses")).length, 1);
+await as(1);
+for (const t of [
+  "profiles",
+  "businesses",
+  "business_settings",
+  "business_members",
+  "notifications",
+  "marketplace_accounts",
+  "audit_logs",
+  "user_preferences",
+])
+  assert.deepEqual(await rows("select * from " + t), []);
+await assert.rejects(
+  rows(`select set_markets('${a}',array['Myntra'])`),
+  /access/,
+);
+await assert.rejects(
+  rows(
+    `insert into business_members(business_id,user_id,role) values ('${a}','${ids[1]}','owner')`,
+  ),
+  /row-level/,
+);
+await create();
+await assert.rejects(
+  rows("update profiles set is_super_admin=true"),
+  /permission/,
+);
+await assert.rejects(
+  rows(`update user_preferences set business_id='${a}'`),
+  /foreign key/,
+);
+await as(0);
+await rows(
+  `insert into business_members(business_id,user_id,role) values ('${a}','${ids[1]}','viewer')`,
+);
+await as(1);
+assert.deepEqual(
+  await rows(`update businesses set name='Wrong' where id='${a}' returning id`),
+  [],
+);
+assert.deepEqual(
+  await rows(
+    `update business_members set role='manager' where business_id='${a}' returning role`,
+  ),
+  [],
+);
+for (const role of ["accountant", "manager"]) {
+  await as(0);
+  await rows(
+    `update business_members set role='${role}' where user_id='${ids[1]}'`,
+  );
+  await as(1);
+  assert.equal(
+    (
+      await rows(
+        `update business_settings set packaging=23.45 where business_id='${a}' returning packaging`,
+      )
+    ).length,
+    1,
+  );
+  assert.equal(
+    (
+      await rows(
+        `update businesses set name='Edited' where id='${a}' returning id`,
+      )
+    ).length,
+    role === "manager" ? 1 : 0,
+  );
+}
+await as(0);
+assert.equal((await rows("select name from businesses"))[0].name, "Edited");
+assert.equal(
+  (await rows("select packaging from business_settings"))[0].packaging,
+  "23.45",
+);
+await db.exec("reset role; set role anon");
+await assert.rejects(rows("select * from businesses"), /permission/);
+console.log(
+  "PostgreSQL migration, onboarding, rollback, persistence, RLS and role checks passed",
+);
+await db.close();
