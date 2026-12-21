@@ -1,13 +1,18 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { client } from "./server";
+import { client, workspaceAccess, registration } from "./server";
 import { configured, setup, google, url } from "./config";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { callbackUrl, trustedAuthorization } from "./oauth";
 
-export async function startGoogle(): Promise<string> {
+export async function startGoogle(
+  intent: "login" | "register",
+  _previous: string,
+  form: FormData,
+): Promise<string> {
   if (!configured) return setup;
+  if (intent !== "login" && intent !== "register") return setup;
   if (!google) return "Google sign-in is disabled.";
   const callback = callbackUrl(process.env.SITE_URL);
   if (!callback)
@@ -21,7 +26,27 @@ export async function startGoogle(): Promise<string> {
     );
   let target: string;
   try {
-    const db = await client(true);
+    if (intent === "register" && process.env.GOOGLE_SIGNUP_HOOK === "true") {
+      const address = String(form.get("googleEmail") || "").trim();
+      if (!z.email().max(254).safeParse(address).success)
+        return "Enter the Google email you will use.";
+      const secret = process.env.SUPABASE_SECRET_KEY;
+      if (!secret?.startsWith("sb_secret_") || !url.startsWith("https://"))
+        return "Google registration needs server configuration.";
+      const result = await fetch(
+        new URL("/rest/v1/rpc/begin_google_signup", url),
+        {
+          method: "POST",
+          headers: { apikey: secret, "Content-Type": "application/json" },
+          body: JSON.stringify({ address }),
+          cache: "no-store",
+          redirect: "error",
+        },
+      );
+      if (!result.ok)
+        return "Google registration is unavailable. Please retry later.";
+    }
+    const db = await client();
     const { data, error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -32,6 +57,15 @@ export async function startGoogle(): Promise<string> {
     });
     if (error || !trustedAuthorization(data.url, url, callback.href))
       return "Could not start Google sign-in. Check Google provider settings.";
+    if (!data.flowId) return "Could not start secure sign-in.";
+    const jar = await cookies();
+    jar.set("og-oauth", intent + "." + data.flowId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: callback.protocol === "https:",
+      path: "/",
+      maxAge: 600,
+    });
     target = data.url;
   } catch {
     return "Google sign-in is unavailable. Check Supabase configuration and retry.";
@@ -84,12 +118,30 @@ export async function authenticate(
           ? "Please wait before requesting another code."
           : "Registration failed. Check your details or try signing in.";
       dest = data.session ? "/onboarding" : "/verify-email";
-    } else if (mode === "login") {
-      const { error } = await db.auth.signInWithPassword({ email, password });
+    } else if (mode === "login" || mode === "resume") {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password,
+      });
       if (error)
         return error.code === "email_not_confirmed"
           ? "Verify your email before signing in."
           : "Could not sign in. Check your email and password.";
+      const access = await workspaceAccess(db, data.user);
+      if (access === "blocked" || access === "error") {
+        await db.auth.signOut({ scope: "local" });
+        return access === "blocked"
+          ? "This account is suspended."
+          : "Unable to verify account access. Try again later.";
+      }
+      const state = await registration(db, data.user.id);
+      if (state === "error" || (state === "incomplete" && mode === "login")) {
+        await db.auth.signOut({ scope: "local" });
+        if (state === "error")
+          return "Unable to check registration. Please retry.";
+        dest = "/register?incomplete=1";
+      } else if (state === "incomplete") dest = "/onboarding";
+      else if (state === "admin") dest = "/admin";
     } else if (mode === "forgot-password") {
       const { error } = await db.auth.resetPasswordForEmail(email);
       if (error) return "Unable to request a code. Please try again later.";

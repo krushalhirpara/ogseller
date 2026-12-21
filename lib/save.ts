@@ -4,14 +4,27 @@ import { account } from "./server";
 import { fields, roles, channels } from "./workspace";
 import { z } from "zod";
 export async function joinTeam(f: FormData) {
-  const { db, user } = await account(false);
+  const { db, user } = await account(false, true);
   const full_name = String(f.get("full_name") || "").trim(),
     mobile = String(f.get("mobile") || "");
-  if (!full_name || full_name.length > 120 || !/^([6-9]\d{9})$/.test(mobile))
+  if (
+    f.get("terms") !== "on" ||
+    !full_name ||
+    full_name.length > 120 ||
+    !/^([6-9]\d{9})$/.test(mobile)
+  )
     redirect("/onboarding?failed=1");
   const { error } = await db
     .from("profiles")
     .upsert({ id: user.id, full_name, mobile }, { ignoreDuplicates: true });
+  if (!error) {
+    const result = await db
+      .from("profiles")
+      .update({ mobile, full_name })
+      .eq("id", user.id)
+      .is("mobile", null);
+    if (result.error) redirect("/onboarding?failed=1");
+  }
   redirect(error ? "/onboarding?failed=1" : "/onboarding?team=1");
 }
 export async function switchBusiness(id: string) {
@@ -42,9 +55,12 @@ export async function save(
   _state: string,
   f: FormData,
 ): Promise<string> {
-  const { db, user } = await account(false);
+  const { db, user, legacy } = await account(false, mode === "onboarding");
+  if (mode === "onboarding" && f.get("terms") !== "on")
+    return "Accept the terms to finish setup.";
   const get = (n: string) => String(f.get(n) ?? "").trim();
   const info = Object.fromEntries(Object.keys(fields).map((n) => [n, get(n)]));
+  if (legacy) delete info.brand;
   const markets = f.getAll("market").map(String);
   const cost = get("packaging"),
     expense = get("expense_mode");
@@ -84,12 +100,15 @@ export async function save(
       .eq("id", user.id)
       .is("mobile", null);
     if (contact.error) return failure;
-    const { error } = await db.rpc("create_seller_workspace", {
-      info,
-      channels: markets,
-      cost,
-      mode: expense,
-    });
+    const { error } = await db.rpc(
+      legacy ? "create_workspace" : "create_seller_workspace",
+      {
+        info,
+        channels: markets,
+        cost,
+        mode: expense,
+      },
+    );
     if (error) return failure;
     redirect("/dashboard");
   }

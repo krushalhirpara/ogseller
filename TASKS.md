@@ -29,3 +29,8 @@ See DEVELOPMENT_PROGRESS.md for the current Phase 3 through 9 checklist.
 
 [T] OgSeller SVGs, themes, metadata, account and missing-page branding, invoice print views and synthetic workbook and PDF checks.
 [B] Verify external Google consent, hosted email templates and signed-in workflows with staging accounts.
+
+[T] Google flow-specific PKCE, callback cookie staging, access checks, login versus signup and duplicate submission handling.
+[B] Resolve hosted access schema and configure the Google signup hook per SUPABASE.md. Verify live login, onboarding, refresh and logout with controlled accounts.
+
+[T] Local original workspace compatibility and signup-first access checks passed using fixtures. Verify live Google signup and returning login after onboarding.

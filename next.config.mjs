@@ -1,4 +1,5 @@
 export default {
+  logging: { incomingRequests: { ignore: [/\/auth\/callback/] } },
   devIndicators: false,
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {

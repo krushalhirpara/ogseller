@@ -23,6 +23,7 @@ export const fields = {
 };
 export type Business = Record<keyof typeof fields, string> & { id: string };
 export interface Workspace {
+  legacy?: boolean;
   avatar?: string;
   id: string;
   email: string;

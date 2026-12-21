@@ -6,10 +6,12 @@ import { Button } from "../components/ui/button";
 export default function Editor({
   mode,
   w,
+  legacy = w?.legacy,
   defaults = {},
 }: {
   mode: string;
   w?: Workspace;
+  legacy?: boolean;
   defaults?: Record<string, string>;
 }) {
   const wizard = mode === "onboarding";
@@ -98,7 +100,9 @@ export default function Editor({
         {(wizard || mode === "business") && (
           <div hidden={wizard && step !== 0}>
             <div className="pair">
-              {Object.entries(fields).map(([k, n]) => field(k, n))}
+              {Object.entries(fields)
+                .filter(([key]) => !legacy || key !== "brand")
+                .map(([k, n]) => field(k, n))}
             </div>
           </div>
         )}
@@ -137,6 +141,13 @@ export default function Editor({
         {wizard && step === 3 && (
           <div>
             <h3>{values.name}</h3>
+            <label>
+              <input required type="checkbox" name="terms" /> I accept the{" "}
+              <a href="/terms" target="_blank" rel="noopener">
+                terms of service
+              </a>
+              .
+            </label>
             <p>
               {values.owner_name} · {values.email}
             </p>

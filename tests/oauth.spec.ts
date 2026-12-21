@@ -60,3 +60,47 @@ test("cancellation and missing code return only to login", async ({ page }) => {
     ).toBeVisible();
   }
 });
+
+test("double submission starts one Google flow with a matching HTTP-only cookie", async ({
+  page,
+}) => {
+  await page.route("https://**/*", (r) =>
+    r.fulfill({ status: 200, body: "offline" }),
+  );
+  await page.goto("/login");
+  const button = page.locator(".googleAction");
+  test.skip(
+    !(await button.count()) || (await button.isDisabled()),
+    "Google disabled locally",
+  );
+  let posts = 0,
+    provider = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === "/login")
+      posts++;
+    if (new URL(r.url()).pathname === "/auth/v1/authorize") provider++;
+  });
+  await page.waitForLoadState("load");
+  await button.evaluate((b) => {
+    const form = b.closest("form")!;
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await expect.poll(() => provider, { timeout: 12000 }).toBe(1);
+  expect(posts).toBe(1);
+  const jar = await page
+    .context()
+    .cookies("http://localhost:3000/auth/callback");
+  const flow = jar.find((c) => c.name === "og-oauth")?.value.split(".")[1];
+  expect(
+    !!flow &&
+      jar.some(
+        (c) =>
+          c.name.endsWith("-flow-" + flow + "-code-verifier") &&
+          c.httpOnly &&
+          c.sameSite === "Lax" &&
+          c.path === "/" &&
+          !c.secure,
+      ),
+  ).toBe(true);
+});

@@ -35,3 +35,13 @@ No production deployment or hosted database changes.
 [T] Shared bag and analytics icon, light and dark SVGs, SEO metadata, loading and error screens, email template copies, invoice print views and report exports updated. No previous brand references found in project source.
 [T] Lint, type checking, production build, parser, disposable database and 54 finance expectations passed. All 26 browser checks passed. The four identity and tools checks passed again with invoice print styling, PDF creator and Excel sheet name and cell verification.
 [B] Hosted Google consent branding, email delivery, authenticated seller and admin views and real marketplace output require staging access and anonymized samples. No database, migration, API or OAuth configuration changes in this checkpoint.
+
+## Google authentication investigation
+[T] Local configuration now contains the expected URL, a working publishable key, Google enabled and localhost origin. This supersedes earlier missing-key notes. The original dev process received no HTTP response during a controlled exchange. After restart with outbound access, the same synthetic invalid-code test returned the expected Supabase flow_state_not_found. The original user's exchange had no detailed logging.
+[T] Lint, TypeScript, build, disposable SQL and 15 OAuth and account checks passed. Browser tests cover duplicate form submissions, cancellations and protected routes. Real SSR exchange logic, registration decisions, cookie restoration, sign-out and replay were tested using a simulated Auth and PostgREST service.
+[B] Hosted zero-row probe returned 42703 for profiles.suspended. Anonymous access_enabled check returned PGRST202. Verify hosted migration history including 005 before signing in. Optional migration 008 and Before User Created hook remain local. No live account login verified or remote migrations run.
+
+## Signup-first access
+The real Google callback reached the access check and logged PGRST202. The hosted original workspace lacks businesses.brand, profiles.suspended and seller_entries. Added local original-schema support with verified Auth checks, existing RLS and the original workspace RPC. Google login for incomplete accounts returns to registration without issuing dashboard cookies. Email login for incomplete accounts signs out and offers registration continuation.
+[T] Original schema workspace creation and isolation, upgraded schema tests, lint, TypeScript, build and 15 browser/auth checks passed. Auth responses in the success-path tests are simulated.
+[B] Confirm a real Google signup, completed onboarding and repeat login. Hosted migration and signup hook activation remain pending.

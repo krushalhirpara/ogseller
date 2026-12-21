@@ -118,15 +118,30 @@ export default async function Page({
         )}
         {q.oauthError && (
           <p className="notice mb-4" role="alert">
-            {oauthMessage(q.oauthError)}
+            {oauthMessage(q.oauthError)}{" "}
+            {screen !== "register" && q.oauthError === "registration" && (
+              <a href="/register">Register</a>
+            )}
           </p>
         )}
         {google && (screen === "login" || screen === "register") && (
-          <Google register={screen === "register"} configured={configured} />
+          <Google
+            requireEmail={
+              screen === "register" && process.env.GOOGLE_SIGNUP_HOOK === "true"
+            }
+            register={screen === "register"}
+            configured={configured}
+          />
+        )}
+        {screen === "register" && q.incomplete && (
+          <p role="alert">
+            Complete your registration to access your dashboard. Use your
+            existing email and password to resume.
+          </p>
         )}
         {q.reset && <p>Password updated. Sign in again.</p>}
         <AuthForm
-          mode={screen}
+          mode={screen === "register" && q.incomplete ? "resume" : screen}
           configured={configured}
           plan={
             ["Free", "Starter", "Growth", "Professional", "Annual"].includes(

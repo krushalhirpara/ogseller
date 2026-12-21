@@ -17,7 +17,7 @@ export default function AuthForm({
     "",
   );
   const [show, toggle] = useState(false);
-  const login = mode === "login",
+  const login = mode === "login" || mode === "resume",
     register = mode === "register",
     verify = mode === "verify-email",
     reset = mode === "reset-password";
@@ -138,7 +138,9 @@ export default function AuthForm({
         {busy
           ? "Please wait…"
           : login
-            ? "Login"
+            ? mode === "resume"
+              ? "Continue registration"
+              : "Login"
             : register
               ? "Create account"
               : verify
@@ -159,7 +161,7 @@ export default function AuthForm({
       )}
       {login ? (
         <div className="between">
-          <a href="/register">Get Started Free</a>
+          <a href="/register">Sign up first</a>
           <a href="/verify-email">Verify email</a>
         </div>
       ) : (

@@ -1,17 +1,44 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useRef, useEffect } from "react";
 import { LoaderCircle } from "lucide-react";
 import { startGoogle } from "../../lib/auth";
 export default function Google({
   register,
+  requireEmail,
   configured,
 }: {
   register: boolean;
+  requireEmail: boolean;
   configured: boolean;
 }) {
-  const [message, action, pending] = useActionState(startGoogle, "");
+  const [message, action, pending] = useActionState(
+    startGoogle.bind(null, register ? "register" : "login"),
+    "",
+  );
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!pending) submitted.current = false;
+  }, [pending]);
   return (
-    <form action={action}>
+    <form
+      action={action}
+      onSubmit={(event) => {
+        if (submitted.current || pending) event.preventDefault();
+        else submitted.current = true;
+      }}
+    >
+      {requireEmail && (
+        <label>
+          Google email for registration
+          <input
+            name="googleEmail"
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="email"
+          />
+        </label>
+      )}
       <button
         className="googleAction"
         disabled={!configured || pending}

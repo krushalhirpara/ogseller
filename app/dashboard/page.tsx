@@ -13,7 +13,7 @@ export default async function Page({
   params: Promise<{ tab?: string; module?: string }>;
   searchParams: Promise<Record<string, string>>;
 }) {
-  const { user, db } = await account();
+  const { user, db, legacy } = await account();
   const tab = (await params).tab || (await params).module || "dashboard";
   if (
     tab !== "dashboard" &&
@@ -82,7 +82,17 @@ export default async function Page({
   return (
     <WorkspaceView
       services={
-        ["subscription", "support"].includes(tab) ? (
+        legacy ? (
+          <section className="panel">
+            <h2>{business.name}</h2>
+            <p>{markets.data.map((m) => m.marketplace).join(", ")}</p>
+            <p>
+              Business setup is complete. Sales reports and accounting tools
+              require the database upgrade.
+            </p>
+            <a href="/dashboard/settings/business">Business settings</a>
+          </section>
+        ) : ["subscription", "support"].includes(tab) ? (
           <Services business={id} tab={tab} result={q.result} />
         ) : null
       }
@@ -90,6 +100,7 @@ export default async function Page({
       saved={q.saved === "1"}
       logoutError={!!q.logoutError}
       w={{
+        legacy,
         id: user.id,
         avatar: googleProfile(user).avatar,
         email: user.email || "",

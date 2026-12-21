@@ -9,7 +9,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const { user, db } = await account();
+  const { user, db, legacy } = await account(true, true);
   const q = await searchParams;
   const { data } = await db
     .from("profiles")
@@ -62,12 +62,20 @@ export default async function Page({
               defaultValue={String(m.mobile || "")}
             />
           </label>
+          <label>
+            <input required type="checkbox" name="terms" /> I accept the{" "}
+            <a href="/terms" target="_blank" rel="noopener">
+              terms of service
+            </a>
+            .
+          </label>
           <button className="notice">Prepare team profile</button>
           <a href="/dashboard">Open dashboard</a>
         </form>
       </details>
       <Editor
         mode="onboarding"
+        legacy={legacy}
         defaults={{
           owner_name: String(m.full_name || ""),
           name: String(m.business || ""),

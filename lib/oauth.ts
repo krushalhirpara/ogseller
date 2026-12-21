@@ -71,8 +71,16 @@ export function oauthMessage(error: string) {
       return "Missing sign-in code. Start again from this page.";
     case "setup":
       return "Google sign-in needs Supabase configuration.";
+    case "registration":
+      return "No completed OgSeller registration was found. Choose Sign up with Google on the registration page.";
+    case "verifier":
+      return "This browser has no matching sign-in request. Start Google sign-in again here.";
+    case "expired":
+      return "This sign-in request expired or was already used. Start again.";
+    case "connection":
+      return "The server could not reach Supabase. Please retry shortly.";
     case "exchange":
-      return "The sign-in link expired or the browser verifier is missing. Start again in this browser and use the same tab.";
+      return "Supabase could not complete Google sign-in. Start a new sign-in request.";
     case "profile":
       return "Google sign-in succeeded, but your workspace could not be loaded. Check the Supabase migration and access policies.";
     case "identity":

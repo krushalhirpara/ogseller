@@ -11,6 +11,24 @@ insert into auth.users values ('${ids[0]}',now()),('${ids[1]}',now()),('${ids[2]
 await db.exec(
   readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"),
 );
+// Exercise the original schema in isolation before testing the later upgrades.
+await db.exec(
+  `begin; set local role authenticated; set local test.uid='${ids[0]}'`,
+);
+await db.exec(
+  `select create_workspace('{"name":"Test","business_type":"Company","owner_name":"Owner","mobile":"9876543210","email":"demo@example.invalid","address":"Street","state":"Gujarat","city":"Surat","pin":"395001"}',array['Amazon'],1,'Manual')`,
+);
+assert.equal(
+  (
+    await db.query(
+      "select count(*)::int as count from business_members join businesses on businesses.id=business_members.business_id join business_settings using(business_id) join marketplace_accounts using(business_id) where user_id=auth.uid()",
+    )
+  ).rows[0].count,
+  1,
+);
+await db.exec(`set local test.uid='${ids[1]}'`);
+assert.equal((await db.query("select * from businesses")).rows.length, 0);
+await db.exec("rollback");
 await db.exec(
   readFileSync("supabase/migrations/202612200002_operations.sql", "utf8"),
 );
@@ -32,6 +50,27 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/202612210007_recovery.sql", "utf8"),
 );
+await db.exec("create role supabase_auth_admin");
+await db.exec(
+  readFileSync(
+    "supabase/migrations/202612210008_google_registration.sql",
+    "utf8",
+  ),
+);
+const preflight = "select begin_google_signup('demo@example.invalid')";
+const hook =
+  'select check_google_signup(\'{"user":{"email":"Demo@example.invalid","app_metadata":{"provider":"google"}}}\') as result';
+await db.exec("set role anon");
+await assert.rejects(db.exec(preflight), /permission/);
+await assert.rejects(db.exec(hook), /permission/);
+await db.exec("reset role; set role supabase_auth_admin");
+assert.equal((await db.query(hook)).rows[0].result.error.http_code, 403);
+await db.exec("reset role; set role service_role");
+await db.exec(preflight);
+await db.exec("reset role; set role supabase_auth_admin");
+assert.deepEqual((await db.query(hook)).rows[0].result, {});
+assert.equal((await db.query(hook)).rows[0].result.error.http_code, 403);
+await db.exec("reset role");
 const as = async (i) =>
   db.exec(`set role authenticated; set test.uid='${ids[i]}'`);
 const rows = async (sql) => (await db.query(sql)).rows;

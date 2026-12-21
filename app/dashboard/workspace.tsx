@@ -62,7 +62,7 @@ export default function WorkspaceView({
   }
   return (
     <div className={"shell real " + (menu ? "toggled" : "")}>
-      {w.role !== "viewer" && <Recovery business={id} />}
+      {!w.legacy && w.role !== "viewer" && <Recovery business={id} />}
       <aside>
         <div className="between">
           <Logo />
