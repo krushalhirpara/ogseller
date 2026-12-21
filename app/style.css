@@ -2,7 +2,7 @@
 :root {
   --card: white;
   --bg: #f6f8fc;
-  --ink: #101828;
+  --ink: #0f172a;
   --muted: #566680;
   --line: #e2e8f0;
   --wash: #e6efff;
@@ -74,11 +74,13 @@ strong {
   letter-spacing: -0.04em;
 }
 .logo {
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   font-size: 23px;
 }
 .logo img {
+  height: auto;
   margin-right: 8px;
 }
 .logo span,

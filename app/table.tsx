@@ -41,6 +41,9 @@ export function DataTable({ rows }: { rows: Row[] }) {
   const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
   return (
     <div className="fields dataGrid">
+      <strong className="hidden print:block">
+        OgSeller · Your Sales. Your Profits. Your Control.
+      </strong>
       <div className="between flex-wrap gap-3">
         <label>
           Filter records
@@ -71,6 +74,7 @@ export function DataTable({ rows }: { rows: Row[] }) {
                 (row) =>
                   row.map((value) => ({ value: String(value), type: String })),
               ),
+              { sheet: "OgSeller Report" },
             ).toFile("OgSeller-report.xlsx");
           }}
         >

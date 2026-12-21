@@ -160,7 +160,7 @@ export function Footer() {
     <footer id="contact" className="wrap">
       <div>
         <Logo />
-        <p>Marketplace accounting for Indian sellers.</p>
+        <p>Your Sales. Your Profits. Your Control.</p>
         {email ? (
           <a href={"mailto:" + email}>{email}</a>
         ) : (

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import readWorkbook from "read-excel-file/node";
 import { test, expect } from "@playwright/test";
 import { tools, slug, labels } from "../lib/tools";
 import { PDFDocument } from "pdf-lib";
@@ -77,7 +79,37 @@ test("tools process synthetic inputs", async ({ page }) => {
         timeout: 20000,
       });
       expect(await page.locator("p[role=alert]").allTextContents()).toEqual([]);
-      if (down) expect((await down)?.suggestedFilename()).toContain("OgSeller");
+      if (i === 15 || i === 16) {
+        await page.emulateMedia({ media: "print" });
+        await expect(page.locator(".printout strong")).toContainText(
+          "OgSeller",
+        );
+        await expect(page.locator(".printout img")).toBeVisible();
+        await expect(page.locator(".printout")).toContainText(
+          "Your Sales. Your Profits. Your Control.",
+        );
+        await page.emulateMedia({ media: "screen" });
+      }
+      if (down) {
+        const file = await down;
+        expect(file?.suggestedFilename()).toContain("OgSeller");
+        if (i === 36 || i === 34) {
+          const bytes = await readFile(await file!.path());
+          if (i === 36) {
+            const [sheet] = await readWorkbook(bytes);
+            expect(sheet.sheet).toBe("OgSeller Data");
+            expect(sheet.data).toEqual([
+              ["sku", "sale", "cost"],
+              ["A", "120", "50"],
+              ["A", "120", "50"],
+            ]);
+          } else {
+            const generated = await PDFDocument.load(bytes);
+            expect(generated.getCreator()).toBe("OgSeller");
+            expect(generated.getPageCount()).toBeGreaterThan(0);
+          }
+        }
+      }
     });
   }
 });

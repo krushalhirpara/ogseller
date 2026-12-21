@@ -74,6 +74,7 @@ export async function convert(
       const write = (await import("write-excel-file/browser")).default;
       return write(
         rows.map((r) => r.map((value) => ({ value, type: String }))),
+        { sheet: "OgSeller Data" },
       ).toFile("OgSeller-data.xlsx");
     }
     if (i === 11) {
@@ -171,6 +172,7 @@ export async function convert(
   const { PDFDocument, degrees } = await import("pdf-lib");
   const result = await PDFDocument.create();
   result.setTitle("OgSeller document");
+  result.setCreator("OgSeller");
   if (i === 34) {
     for (const f of files) {
       ensure(["image/png", "image/jpeg"].includes(f.type));
@@ -192,6 +194,8 @@ export async function convert(
         for (const j of all) {
           const part = await PDFDocument.create();
           part.addPage((await part.copyPages(doc, [j]))[0]);
+          part.setCreator("OgSeller");
+          part.setTitle("OgSeller page " + (j + 1));
           parts["page-" + (j + 1) + ".pdf"] = await part.save();
         }
         blobDownload(

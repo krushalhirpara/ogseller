@@ -8,6 +8,7 @@ client_secret*.json
 credentials*.json
 !.env.example
 test-results
+temporary-brand-results/
 *.log
 *.tsbuildinfo
 next-env.d.ts

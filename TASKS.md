@@ -26,3 +26,6 @@ See DEVELOPMENT_PROGRESS.md for the current Phase 3 through 9 checklist.
 [T] Settlement matching and supplier invoice allocation covered by synthetic tests.
 [I] Verify authenticated recovery, invoice and tax screens and downloaded CSV with controlled accounts.
 [T] Partial receipts and over-receipts tested. Next cover ledger corrections and unattended recovery. See DEVELOPMENT_PROGRESS.md for remaining work.
+
+[T] OgSeller SVGs, themes, metadata, account and missing-page branding, invoice print views and synthetic workbook and PDF checks.
+[B] Verify external Google consent, hosted email templates and signed-in workflows with staging accounts.

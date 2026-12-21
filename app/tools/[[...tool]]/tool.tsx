@@ -151,6 +151,9 @@ export default function Tool({ index: i }: { index: number }) {
       {error && <p role="alert">{error}</p>}
       {Object.keys(out).length > 0 && (
         <article className="panel fields printout" role="status">
+          {(i === 15 || i === 16) && (
+            <img src="/bag.svg" width="36" height="36" alt="" />
+          )}
           <strong>OgSeller · {tools[i].replace(" Generator", "")}</strong>
           {Object.entries(out).map(([k, v]) => (
             <div key={k} className="between gap-4">
@@ -158,6 +161,9 @@ export default function Tool({ index: i }: { index: number }) {
               <b>{v}</b>
             </div>
           ))}
+          {(i === 15 || i === 16) && (
+            <p>Your Sales. Your Profits. Your Control.</p>
+          )}
           <button className="notice" onClick={() => window.print()}>
             Print / Save PDF
           </button>

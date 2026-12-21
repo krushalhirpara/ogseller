@@ -29,3 +29,9 @@ No production deployment or hosted database changes.
 
 [T] Phase 6 purchaseOrder links partial receipts by marketplace, supplier, warehouse, SKU and original line reference. Returns reopen quantities. Unknown orders and excess deliveries are flagged.
 [T] Phase 9 lint, TypeScript, finance and production build passed after receipt integration. Parser and database suites passed. 25 Playwright checks passed on public, demo and protected routes. Authenticated purchasing screens still need staging verification. Local health returned 200.
+
+## OgSeller identity and Phase 8 and 9 verification
+[T] Permanent brand OgSeller, slug ogseller, E-commerce Accounting SaaS. Your Sales. Your Profits. Your Control.
+[T] Shared bag and analytics icon, light and dark SVGs, SEO metadata, loading and error screens, email template copies, invoice print views and report exports updated. No previous brand references found in project source.
+[T] Lint, type checking, production build, parser, disposable database and 54 finance expectations passed. All 26 browser checks passed. The four identity and tools checks passed again with invoice print styling, PDF creator and Excel sheet name and cell verification.
+[B] Hosted Google consent branding, email delivery, authenticated seller and admin views and real marketplace output require staging access and anonymized samples. No database, migration, API or OAuth configuration changes in this checkpoint.

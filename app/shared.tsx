@@ -21,8 +21,8 @@ export function Theme() {
 }
 export function Logo() {
   return (
-    <a href="/" className="logo">
-      <img src="/bag.svg" alt="" width="34" height="36" className="mr-2" />
+    <a href="/" className="logo" aria-label="OgSeller">
+      <img src="/bag.svg" alt="" width="34" height="34" className="mr-2" />
       Og<span>Seller</span>
     </a>
   );
