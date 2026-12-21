@@ -57,6 +57,14 @@ id_ed25519*
 *.env.local
 *private_key*
 *api_key*
+*api-key*.json
+*private-key*.json
+*client-secret*.json
+*payment*secret*
+*razorpay*secret*
+*stripe*secret*
+.pgpass
+.pg_service.conf
 *service_role*
 *service-role*
 *client_secret*
@@ -72,6 +80,11 @@ private/
 seller-reports/
 reports/
 customer-files/
+customer-uploads/
+private-reports/
+seller_reports/
+*.xlsm
+*.tsv
 storage/uploads/
 *.csv
 *.xlsx
@@ -88,3 +101,7 @@ env/
 .mypy_cache/
 .ruff_cache/
 .turbo/
+.parcel-cache/
+.next-cache/
+.venv-*/
+.nox/
