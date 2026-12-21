@@ -1,5 +1,5 @@
 # OgSeller development checkpoint
-[~] Phase 9 review. Local changes span app, lib, tests, worker, deploy, supabase, dependencies and documentation. See git diff --stat 9dd714d HEAD for file details.
+[~] Phase 9 review. Local changes span app, lib, tests, worker, deploy, supabase, dependencies and documentation. See git diff --stat 0de846d HEAD for file details.
 [T] Phase 0 OgSeller branding, SVG, metadata and public demo.
 [I] Phase 2 Auth, account settings and business onboarding. Local PKCE and anonymous route tests passed.
 [B] Supabase publishable key missing. Hosted migrations, Google completion, SMTP and authenticated screens unverified.
@@ -10,7 +10,12 @@
 [T] Phase 7 database policies, suspension, assignment, private evidence isolation and repeat payment rejection in embedded Postgres. Admin and checkout UI need authenticated review.
 [B] Cashfree sandbox credentials and webhook delivery. No live payments enabled.
 [T] Phase 8 all 40 utilities exercised with synthetic inputs. Verify actual exported content and invoice and label layouts separately.
-[T] Phase 9 lint, type checking, production build, four Python tests, financial expectations, local SQL and 24 Playwright tests in initial full run.
+[T] Phase 9 lint, type checking, production build, four Python tests, financial expectations, local SQL and 25 Playwright tests in latest run.
 [I] Docker, Nginx, health check and backup preparation. Docker and restore drill unverified.
-[ ] Next: check hosted migration history against 001 through 005, then test signup, imports, rollback and permissions with two controlled accounts in staging. Continue durable queues, streaming exports, full ledger reversals, fee and tax verification, advanced inventory, plan limits, recurring payments, refund status, security review and recovery testing.
+[ ] Next: check hosted migration history against 001 through 006, then test signup, imports, rollback and permissions with two controlled accounts in staging. Continue automatic recovery of interrupted jobs, full ledger reversals, fee and tax verification, advanced inventory, plan limits, recurring payments, refund status, security review and recovery testing.
+## Continuation from 0de846d
+[T] Database migration 202612210006_jobs.sql applied only to disposable PostgreSQL. Tests cover successful retry after duplicate reversal, failed retries, cancellation, payload denial, idempotent posting and denied cross-business access.
+[I] app/dashboard/jobs.tsx, operations.tsx, imports.tsx and lib/report-actions.ts queue confirmed rows and offer recovery. app/api/export/route.ts streams formula-escaped CSV. Live verification pending.
+[T] lib/books.ts and tests/finance.mjs now separate purchase orders, stock receipts and returns. 42 expected results plus rejection tests.
+[ ] Next independent work: add a background recovery scheduler with least privilege, and snapshot large exports. Then complete advanced purchasing, bank allocation and accounting corrections.
 No production deployment or hosted database changes.

@@ -14,7 +14,7 @@ export const schema = {
   Claim: "order! category! amount! status! due evidence notes recovered",
   Supplier: "name! mobile email address",
   Purchase:
-    "sku! quantity! cost! supplier! warehouse! invoice tax cgst sgst igst hsn",
+    "sku! quantity! cost! supplier! warehouse! action invoice tax cgst sgst igst hsn",
   "Supplier payment": "supplier! amount! invoice",
 };
 export type Kind = keyof typeof schema;
@@ -31,6 +31,7 @@ export function columns(k: Kind) {
   return ("reference! date! " + schema[k]).split(" ");
 }
 export const choices: Record<string, string[]> = {
+  "Purchase.action": ["Invoice", "Purchase order", "Purchase return"],
   "Order.status": [
     "Delivered",
     "Cancelled",
@@ -263,26 +264,35 @@ export function books(
         }
     }
 
-    if (k === "Product" || k === "Purchase" || (k === "Stock" && d.cost))
-      costs.set(sku, d);
+    if (k === "Purchase" && d.action === "Purchase order") continue;
+    const purchaseReturn = k === "Purchase" && d.action === "Purchase return";
+    if (
+      k === "Product" ||
+      (k === "Purchase" && !purchaseReturn) ||
+      (k === "Stock" && d.cost)
+    )
+      costs.set(sku, { ...costs.get(sku), ...d });
     if (k === "Product" || k === "Stock" || k === "Purchase") {
       const units = BigInt(d.quantity || 0);
       add(
         stock,
         wh,
-        ["Dispatched", "Lost", "Damaged", "Transfer", "Reserved"].includes(
-          d.category,
-        )
+        purchaseReturn ||
+          (k === "Stock" &&
+            ["Dispatched", "Lost", "Damaged", "Transfer", "Reserved"].includes(
+              d.category,
+            ))
           ? -units
           : units,
       );
-      if (d.category === "Transfer")
+      if (k === "Stock" && d.category === "Transfer")
         add(stock, key(m, d.sku, d.destination), units);
       if (k === "Purchase") {
-        const v = cents(d.cost) * units;
+        const sign = purchaseReturn ? -1n : 1n;
+        const v = cents(d.cost) * units * sign;
         post(r, "Inventory", "Payables", v);
-        post(r, "Input tax", "Payables", cents(d.tax));
-        add(suppliers, key(m, d.supplier), v + cents(d.tax));
+        post(r, "Input tax", "Payables", sign * cents(d.tax));
+        add(suppliers, key(m, d.supplier), v + sign * cents(d.tax));
       }
     }
     if (k === "Supplier payment") {
@@ -307,6 +317,9 @@ export function books(
   for (const r of rows) {
     if (
       !["Product", "Purchase", "Stock", "Rate"].includes(r.kind) ||
+      (r.kind === "Purchase" &&
+        r.details.action &&
+        r.details.action !== "Invoice") ||
       (!r.details.cost && r.kind !== "Rate")
     )
       continue;
@@ -316,7 +329,7 @@ export function books(
       r.kind === "Rate" ? "rate" : "cost",
     );
     const h = history.get(i) || [];
-    h.push(r.details);
+    h.push({ ...h.at(-1), ...r.details });
     history.set(i, h);
   }
   for (const r of sales) {
@@ -451,6 +464,7 @@ export function books(
       issues.push("Missing reimbursement");
     if (
       returns.length > 1 ||
+      (retained && refund !== gross - discount) ||
       refund > gross - discount ||
       taxBack > tax ||
       unknown ||

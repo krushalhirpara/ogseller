@@ -123,6 +123,46 @@ eq(sale({ labour: "5", label: "2", collection: "1" }).expected, 10400n);
 assert.throws(() => order({ tax: "10", igst: "20" }));
 
 assert.throws(() => order({ labour: "invalid" }));
+const purchase = (reference, action, quantity, cost) =>
+  row("Purchase", {
+    reference,
+    action,
+    quantity,
+    cost,
+    sku: "A",
+    warehouse: "Main",
+    supplier: "S",
+    tax: "5",
+  });
+const purchases = [
+  purchase("po", "Purchase order", "20", "80"),
+  purchase("inv", "Invoice", "10", "20"),
+  purchase("ret", "Purchase return", "2", "20"),
+  row("Supplier payment", { reference: "p", amount: "60", supplier: "S" }),
+];
+const result = books(purchases);
+eq([...result.stock.values()], [8n]);
+eq([...result.suppliers.values()], [10000n]);
+eq(
+  result.journal.filter((j) => j.reference === "ret").map((j) => j.debit),
+  ["Payables", "Payables"],
+);
+eq(sale({ cost: "" }, ...purchases).product, 2000n);
+eq(
+  [
+    ...books([
+      row("Product", {
+        reference: "a",
+        name: "Boots",
+        category: "Transfer",
+        cost: "5",
+        sku: "A",
+        quantity: "10",
+      }),
+    ]).stock.values(),
+  ],
+  [10n],
+);
 console.log(
   n,
   "asserted expectations plus invalid dates, precision and duplicate rejections",

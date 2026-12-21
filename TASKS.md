@@ -17,3 +17,7 @@
 [B] Hosted Supabase publishable key, SMTP and interactive account verification
 
 See DEVELOPMENT_PROGRESS.md for the current Phase 3 through 9 checklist.
+
+[T] Persisted imports, duplicate prevention, role isolation, retries and cancellation tested in disposable PostgreSQL.
+[T] Purchase order, invoice and return movements tested on synthetic records.
+[I] Streaming CSV export and queue UI require authenticated staging checks.
