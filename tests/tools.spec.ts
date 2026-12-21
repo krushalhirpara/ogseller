@@ -107,3 +107,7 @@ test("protected services and invalid webhook", async ({ page, request }) => {
   ).toBe(401);
   expect((await request.post("/api/parse", { data: "x" })).status()).toBe(403);
 });
+
+test("export rejects invalid business identifiers", async ({ request }) => {
+  expect((await request.get("/api/export?business=bad")).status()).toBe(400);
+});

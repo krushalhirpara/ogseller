@@ -149,9 +149,11 @@ export default function Imports({
       else if (!manual && sheets.length > 1) {
         set(sheets.slice(1));
         map({});
-        say("Sheet saved. Review the next sheet.");
+        say("Sheet queued. Review the next sheet.");
       } else
-        location.assign("/dashboard/history?business=" + business + "&saved=1");
+        location.assign(
+          "/dashboard/history?business=" + business + "&queued=1",
+        );
     } catch {
       say("Unable to submit. Check the file size or retry.");
     } finally {

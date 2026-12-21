@@ -6,3 +6,5 @@ Verified users can open /onboarding, /dashboard and /dashboard/settings/{profile
 Future FastAPI adapters can use the PostgREST RPCs create_workspace(info jsonb, channels text[], cost numeric, mode text) returning a UUID and set_markets(b uuid, channels text[]) returning void. Forward the authenticated user JWT and publishable key. Business input names are defined in lib/workspace.ts. Never use a privileged credential for tenant requests.
 
 POST /api/parse accepts a bounded binary file with business and ext parameters. GET /api/books returns scoped active entries and history. POST /api/evidence and GET /api/evidence use ticket IDs. GET /api/health checks the web process only. POST /api/cashfree/webhook requires a signed sandbox event.
+
+GET /api/export?business=<uuid> streams active canonical entries from every marketplace and date in 500-row keyset pages. Requires a current membership and ignores screen filters. This is a live export, not an atomic snapshot. Avoid concurrent changes when reconciling totals.

@@ -1,6 +1,6 @@
 # OgSeller setup
 
-The configured project is https://jwdvsltgeadhrmdxiiig.supabase.co. Check migration history before running SQL. Skip step 1 if the workspace migration is already installed. Apply only pending migrations in supabase/migrations in filename order through 202612200005_access.sql in an isolated test project. The current app expects all five. Use supabase/templates for the email bodies and configure custom SMTP for reliable delivery. Google login needs no additional migration.
+The configured project is https://jwdvsltgeadhrmdxiiig.supabase.co. Check migration history before running SQL. Skip step 1 if the workspace migration is already installed. Apply only pending migrations in supabase/migrations in filename order through 202612210006_jobs.sql in an isolated test project. The current app expects all six. Use supabase/templates for the email bodies and configure custom SMTP for reliable delivery. Google login needs no additional migration.
 
 1. In SQL Editor, run the complete contents of [202612200001_workspace.sql](supabase/migrations/202612200001_workspace.sql) once as the project database owner. The migration expects Supabase auth.users, auth.uid(), anon and authenticated. Keep seller_private outside the exposed schemas. Ensure the Data API exposes public.
 2. In Authentication, enable Email and Confirm email. Set Site URL to http://localhost:3000. In the Confirm signup and Reset Password email templates, include the numeric code using the exact markup below. This UI expects email codes, not link callbacks.

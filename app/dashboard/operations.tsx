@@ -12,6 +12,7 @@ import {
 import { modules, type Batch } from "../../lib/modules";
 import { reverse } from "../../lib/report-actions";
 import { DataTable } from "../table";
+import Jobs from "./jobs";
 import Imports from "./imports";
 import { Trends } from "./trends";
 import type { Workspace } from "../../lib/workspace";
@@ -145,6 +146,11 @@ export default function Operations({
   }
   return (
     <div className="fields">
+      {tab === "reports" && (
+        <a className="notice" href={"/api/export?business=" + b}>
+          Stream all active records as CSV (all dates and channels)
+        </a>
+      )}
       {tab === "upload" ? (
         <Imports
           business={b}
@@ -155,6 +161,10 @@ export default function Operations({
       ) : tab === "history" ? (
         <div className="panel">
           <h3>Import history</h3>
+          <Jobs business={b} />
+          <a href={"/dashboard/history?business=" + b}>
+            Refresh completed batches
+          </a>
           {!history.length && <p>No matching imports.</p>}
           {history.map((x) => (
             <div key={x.id} className="between flex-wrap py-3 gap-2">
@@ -326,6 +336,13 @@ export default function Operations({
                     })}
                   />
                 </div>
+              )}
+              {tab === "purchases" && (
+                <p className="notice">
+                  Purchase orders are commitments only. Record the invoice when
+                  goods arrive. Enter positive units and tax for purchase
+                  returns. Use a distinct reference for each event.
+                </p>
               )}
               {tab === "suppliers" && (
                 <div className="panel">

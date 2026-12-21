@@ -26,6 +26,9 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/202612200005_access.sql", "utf8"),
 );
+await db.exec(
+  readFileSync("supabase/migrations/202612210006_jobs.sql", "utf8"),
+);
 const as = async (i) =>
   db.exec(`set role authenticated; set test.uid='${ids[i]}'`);
 const rows = async (sql) => (await db.query(sql)).rows;
@@ -78,6 +81,48 @@ assert.deepEqual(await rows("select * from ticket_messages"), []);
 await as(0);
 const batchSql = `select post_report('${a}','Amazon','Order',repeat('a',64),'sample.csv','{}','[{"reference":"01","date":"2026-05-01"}]') as id`;
 const batch = (await rows(batchSql))[0].id;
+const queue = batchSql
+  .replace("post_report", "queue_report")
+  .replace("repeat('a'", "repeat('c'");
+const queued = (await rows(queue))[0].id;
+const runJob = async (mode) =>
+  (
+    await rows(
+      "select process_report('" + queued + "','" + mode + "') as state",
+    )
+  )[0].state;
+await assert.rejects(rows(queue), /duplicate/);
+await assert.rejects(rows("select payload from import_jobs"), /permission/);
+await as(1);
+await assert.rejects(runJob("retry"), /Unauthorized/);
+assert.deepEqual(await rows("select id from import_jobs"), []);
+await as(0);
+assert.equal(await runJob("run"), "Failed");
+assert.equal((await rows("select id from report_batches")).length, 1);
+const second = (
+  await rows(queue.replace('01",', '02",').replace("repeat('c'", "repeat('d'"))
+)[0].id;
+const complete = () => rows("select process_report('" + second + "') as state");
+assert.equal((await complete())[0].state, "Completed");
+assert.equal((await complete())[0].state, "Completed");
+const saved = (
+  await rows("select batch_id from import_jobs where id='" + second + "'")
+)[0].batch_id;
+await rows("select reverse_report('" + a + "','" + saved + "')");
+assert.equal(await runJob("retry"), "Failed");
+assert.equal(
+  (await rows("select attempts from import_jobs where id='" + queued + "'"))[0]
+    .attempts,
+  2,
+);
+const cancelled = (await rows(queue.replace("repeat('c'", "repeat('e'")))[0].id;
+assert.equal(
+  (
+    await rows("select process_report('" + cancelled + "','cancel') as state")
+  )[0].state,
+  "Cancelled",
+);
+
 await assert.rejects(rows(batchSql), /duplicate/);
 await assert.rejects(
   rows(batchSql.replace("repeat('a'", "repeat('b'")),
@@ -96,7 +141,12 @@ assert.equal(
   (await rows("select * from seller_entries where not reversed")).length,
   0,
 );
-await rows(batchSql);
+assert.equal(await runJob("retry"), "Completed");
+assert.equal(await runJob("retry"), "Completed");
+assert.equal(
+  (await rows("select * from seller_entries where not reversed")).length,
+  1,
+);
 await as(1);
 await assert.rejects(initProfile("Other"), /row-level/);
 for (const t of [

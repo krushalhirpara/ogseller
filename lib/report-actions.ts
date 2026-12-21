@@ -1,4 +1,5 @@
 "use server";
+import { after } from "next/server";
 import { account } from "./server";
 import { normalize, checked, kinds, type Data, type Kind } from "./books";
 import { createHash } from "node:crypto";
@@ -36,7 +37,7 @@ export async function report(
     const digest = createHash("sha256")
       .update(hash || JSON.stringify(records))
       .digest("hex");
-    const { error } = await db.rpc("post_report", {
+    const { error, data: job } = await db.rpc("queue_report", {
       b,
       channel,
       category: kind,
@@ -48,9 +49,14 @@ export async function report(
     if (error)
       return error.code === "23505"
         ? "Duplicate file or reference. No changes saved."
-        : error.message.includes("limit")
-          ? "Your plan limit was reached."
-          : "Import rejected. Check permissions, migration and file limits.";
+        : error.message.includes("Queue full")
+          ? "Resolve pending imports before submitting more."
+          : error.message.includes("limit")
+            ? "Your plan limit was reached."
+            : "Import rejected. Check permissions, migration and file limits.";
+    after(async () => {
+      await db.rpc("process_report", { job, command: "run" });
+    });
     return "";
   } catch (e) {
     return e instanceof Error ? e.message : "Invalid entries";
@@ -60,4 +66,23 @@ export async function reverse(b: string, batch: string) {
   const { db } = await account(false);
   const { error } = await db.rpc("reverse_report", { b, batch });
   return error ? "Could not reverse. Check owner or manager permissions." : "";
+}
+
+export async function jobs(b: string) {
+  const { db } = await account(false);
+  const { data } = await db
+    .from("import_jobs")
+    .select("id,source,status,error_message,attempts")
+    .eq("business_id", b)
+    .in("status", ["Queued", "Failed"])
+    .order("created_at");
+  return data;
+}
+export async function processJob(job: string, cancel: boolean) {
+  const { db } = await account(false);
+  const { error } = await db.rpc("process_report", {
+    job,
+    command: cancel ? "cancel" : "retry",
+  });
+  return !error;
 }
