@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { Logo } from "./shared";
 import { Button } from "../components/ui/button";
@@ -56,7 +56,9 @@ export function Navigation({
                 <>
                   <a href="/tools">All seller tools</a>
                   {tools.map((t) => (
-                    <a key={t} href="/tools">{t}</a>
+                    <a key={t} href="/tools">
+                      {t}
+                    </a>
                   ))}
                 </>
               ) : (
@@ -86,6 +88,15 @@ const monthly = [
   ["Professional", "₹999", "Everything in Growth", "Multi-business reporting"],
 ];
 export function Pricing() {
+  const [prices, update] = useState<Record<string, number>>({});
+  useEffect(() => {
+    fetch("/api/pricing")
+      .then((r) => r.json())
+      .then((plans: { name: string; rupees: number }[]) =>
+        update(Object.fromEntries(plans.map((p) => [p.name, p.rupees]))),
+      )
+      .catch(() => {});
+  }, []);
   const [year, set] = useState(false);
   return (
     <section id="Pricing">
@@ -121,7 +132,10 @@ export function Pricing() {
               <strong>{name}</strong>
               {best && <em>Recommended</em>}
               <h3>
-                {price}
+                {prices[name] !== undefined
+                  ? String.fromCharCode(8377) +
+                    prices[name].toLocaleString("en-IN")
+                  : price}
                 {name === "Free" ? "" : year ? "/year" : "/month"}
               </h3>
               {features.map((t) => (
@@ -163,22 +177,31 @@ export function Footer() {
         ))}
       </div>
       <div>
-        <strong><a href="/tools">Free tools</a></strong>
+        <strong>
+          <a href="/tools">Free tools</a>
+        </strong>
         {tools.map((t) => (
-          <a key={t} href="/tools">{t}</a>
+          <a key={t} href="/tools">
+            {t}
+          </a>
         ))}
       </div>
       <div>
         <strong>Resources</strong>
-        <a href="#How-it-works">How it works</a>
+        <a href="/how-it-works">How it works</a>
         <a href="/demo">Sample report</a>
-        <a href="#FAQ">FAQ</a>
+        <a href="/faq">FAQ</a>
+        <a href="/about">About</a>
+        <a href="/blog">Blog</a>
+        <a href="/help">Help center</a>
       </div>
       <div>
         <strong>Legal</strong>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         <a href="/refunds">Refunds</a>
+        <a href="/cookies">Cookies</a>
+        <a href="/disclaimer">Disclaimer</a>
       </div>
     </footer>
   );

@@ -30,5 +30,8 @@ export async function account(readonly = true) {
   } = await db.auth.getUser();
   if (!user) redirect("/login");
   if (!user.email_confirmed_at) redirect("/verify-email");
+  const enabled = await db.rpc("access_enabled");
+  if (enabled.error) redirect("/login?schema=1");
+  if (enabled.data === false) redirect("/login?suspended=1");
   return { db, user };
 }

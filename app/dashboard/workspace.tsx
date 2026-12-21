@@ -1,5 +1,8 @@
 "use client";
-import Operations from "./operations";import {modules} from "../../lib/modules";import { useState, useActionState } from "react";
+import { Presets } from "./trends";
+import Operations from "./operations";
+import { modules } from "../../lib/modules";
+import { useState, useActionState } from "react";
 import {
   Bell,
   PanelLeft,
@@ -20,11 +23,13 @@ import { settings, type Workspace } from "../../lib/workspace";
 import { logout } from "../../lib/auth";
 import { save, switchBusiness } from "../../lib/save";
 export default function WorkspaceView({
+  services,
   w,
   tab,
   saved,
   logoutError,
 }: {
+  services: React.ReactNode;
   w: Workspace;
   tab: string;
   saved: boolean;
@@ -41,10 +46,12 @@ export default function WorkspaceView({
   const [msg, read] = useActionState(save.bind(null, "notifications", id), "");
   const path = (n: string) =>
     "/dashboard" +
-    (n === "dashboard" ? "" : (Object.hasOwn(modules,n)?"/":"/settings/") + n) +
+    (n === "dashboard"
+      ? ""
+      : (Object.hasOwn(modules, n) ? "/" : "/settings/") + n) +
     "?business=" +
     id;
-  const links = ["dashboard", ...settings, ...Object.keys(modules)];
+  const links = ["dashboard", ...Object.keys(modules), ...settings];
   const team = w.team.filter((t) =>
     (t.role + t.user_id).includes(query.toLowerCase()),
   );
@@ -66,29 +73,42 @@ export default function WorkspaceView({
           </button>
         </div>
         {links.map((n, i) => {
-          const Icon = [
-            LayoutDashboard,
-            UserRound,
-            Building2,
-            Store,
-            Shield,
-            Settings,
-            Users,
-          ][i]||LayoutDashboard;
+          const Icon =
+            n === "profile"
+              ? UserRound
+              : n === "business"
+                ? Building2
+                : n === "security"
+                  ? Shield
+                  : n === "team"
+                    ? Users
+                    : n === "upload"
+                      ? UploadCloud
+                      : n === "dashboard"
+                        ? LayoutDashboard
+                        : modules[n]
+                          ? Store
+                          : Settings;
           return (
             <div key={n}>
-              {i === 1 && <small>Settings</small>}
+              {i === 0 && <small>Overview</small>}
+              {n === "upload" && <small>Import center</small>}
+              {n === "orders" && <small>Orders and finance</small>}
+              {n === "inventory" && <small>Inventory</small>}
+              {n === "reports" && <small>Reports and account</small>}
+              {n === "profile" && <small>Settings</small>}
               <button
                 className={"capitalize " + (n === tab ? "active" : "")}
                 onClick={() => location.assign(path(n))}
               >
                 <Icon />
-                {modules[n]||n}
+                {modules[n] || n}
               </button>
             </div>
           );
         })}
-        <small>Workspace</small><button onClick={()=>location.assign("/tools")}>Seller tools</button>
+        <small>Workspace</small>
+        <button onClick={() => location.assign("/tools")}>Seller tools</button>
         <button onClick={() => location.assign("/onboarding")}>
           + Add business
         </button>
@@ -233,22 +253,31 @@ export default function WorkspaceView({
           {logoutError && (
             <p role="alert">Sign out failed. Please try again.</p>
           )}
-          {(tab === "dashboard"||Object.hasOwn(modules,tab)) ? (
+          {tab === "dashboard" || Object.hasOwn(modules, tab) ? (
             <>
               <div className="between heading">
                 <div>
                   <small>Welcome, {w.full_name}</small>
-                  <h2>{modules[tab]||w.business.name}</h2>
+                  <h2>{modules[tab] || w.business.name}</h2>
                   <p>
                     {w.role.replace("_", " ")} · {w.markets.length} marketplaces
                   </p>
                 </div>
-                <button className="upload" onClick={()=>location.assign(path("upload"))}>
+                <button
+                  className="upload"
+                  onClick={() => location.assign(path("upload"))}
+                >
                   <UploadCloud />
                   Upload Reports
                 </button>
               </div>
               <div className="heading flex gap-2 flex-wrap">
+                <Presets
+                  set={(a, b) => {
+                    from(a);
+                    to(b);
+                  }}
+                />
                 <select
                   aria-label="Marketplace"
                   value={market}
@@ -277,7 +306,16 @@ export default function WorkspaceView({
                   />
                 </label>
               </div>
-              <Operations key={tab+id} tab={tab} w={w} market={market} start={start} end={end}/>
+              {services ?? (
+                <Operations
+                  key={tab + id}
+                  tab={tab}
+                  w={w}
+                  market={market}
+                  start={start}
+                  end={end}
+                />
+              )}
             </>
           ) : (
             <div className="max-w-3xl">

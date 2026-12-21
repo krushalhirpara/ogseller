@@ -1,0 +1,3 @@
+# Cashfree sandbox
+Disabled by default. Configure the server-only sandbox variables in .env.example only in a dedicated test environment using .env.local. Do not commit the values. The webhook route is /api/cashfree/webhook. Signature verification covers timestamp plus raw payload. An independent order lookup checks identifier, INR, price and paid state before atomic activation. A repeat cannot activate twice. Live checkout, recurring payments and refund synchronization are not enabled.
+See [Cashfree orders](https://www.cashfree.com/docs/api-reference/payments/latest/orders/create-order) and [signature verification](https://www.cashfree.com/docs/payments/online/webhooks/signature-verification).

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 test.use({ channel: "msedge", baseURL: "http://localhost:3000" });
-for (const width of [320,360,390,414,768,1024,1280,1440,1920])
+for (const width of [320, 360, 390, 414, 768, 1024, 1280, 1440, 1920])
   test("account layouts " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
     for (const path of [

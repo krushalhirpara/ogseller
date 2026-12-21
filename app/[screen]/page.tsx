@@ -11,14 +11,25 @@ const titles: Record<string, string> = {
   "reset-password": "Set a new password",
   "verify-email": "Verify your email",
 };
-const info: Record<string, string> = {
-  privacy:
-    "OgSeller stores your contact details, business preferences and team memberships in Supabase. Business members can see shared business details and team identifiers. We use session cookies for access and local storage for your theme.",
-  terms:
-    "Use the preview only with business information you are authorised to manage. Demo figures are synthetic. No payments or report imports are available.",
-  refunds:
-    "Billing is inactive. No purchases or refunds are processed in this preview.",
-};
+import { pages } from "../../lib/pages";
+import { Footer } from "../marketing";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ screen: string }>;
+}) {
+  const { screen } = await params;
+  if (Object.hasOwn(pages, screen))
+    return {
+      title: pages[screen][0] + " | OgSeller",
+      description: pages[screen][1],
+      alternates: { canonical: "/" + screen },
+    };
+  return {
+    title: (titles[screen] || "Account") + " | OgSeller",
+    robots: { index: false },
+  };
+}
 export default async function Page({
   params,
   searchParams,
@@ -27,14 +38,47 @@ export default async function Page({
   searchParams: Promise<Record<string, string>>;
 }) {
   const { screen } = await params;
-  if (Object.hasOwn(info, screen))
+  if (Object.hasOwn(pages, screen)) {
+    const [heading, intro, body] = pages[screen];
     return (
-      <section>
-        <Logo />
-        <h2 className="capitalize">{screen}</h2>
-        <p>{info[screen]}</p>
-      </section>
+      <>
+        <main className="wrap py-8">
+          <div className="between">
+            <Logo />
+            <Theme />
+          </div>
+          <article className="max-w-3xl mx-auto py-12 fields">
+            <a href="/">Home / {heading}</a>
+            <h2>{heading}</h2>
+            <p className="text-lg">{intro}</p>
+            <p>{body}</p>
+            {["privacy", "terms", "refunds", "cookies", "disclaimer"].includes(
+              screen,
+            ) && (
+              <p className="notice">Draft for legal review before launch.</p>
+            )}
+            {(screen === "marketplaces" ||
+              screen.endsWith("-reconciliation")) && (
+              <div className="flex flex-wrap gap-4">
+                {["Meesho", "Myntra", "Amazon", "Flipkart"].map((m) => (
+                  <a key={m} href={"/" + m.toLowerCase() + "-reconciliation"}>
+                    {m}
+                  </a>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-4 flex-wrap">
+              <a href="/demo">Explore demo</a>
+              <a href="/tools">Seller tools</a>
+              <a href="/dashboard/support">Support</a>
+              <a href="/#Pricing">Compare plans</a>
+            </div>
+          </article>
+        </main>
+        <Footer />
+      </>
     );
+  }
   if (!Object.hasOwn(titles, screen)) notFound();
   const q = await searchParams;
   return (
@@ -63,6 +107,15 @@ export default async function Page({
           <Theme />
         </div>
         <h2>{titles[screen]}</h2>
+        {q.schema && (
+          <p role="alert">
+            Workspace unavailable. Check connectivity and pending database
+            migrations.
+          </p>
+        )}
+        {q.suspended && (
+          <p role="alert">This account is suspended. Contact support.</p>
+        )}
         {q.oauthError && (
           <p className="notice mb-4" role="alert">
             {oauthMessage(q.oauthError)}

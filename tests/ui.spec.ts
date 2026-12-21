@@ -1,13 +1,16 @@
 ﻿import { test, expect } from "@playwright/test";
 test.use({ channel: "msedge", baseURL: "http://localhost:3000" });
-for (const width of [320,360,390,414,768,1024,1280,1440,1920])
+for (const width of [320, 360, 390, 414, 768, 1024, 1280, 1440, 1920])
   test("demo " + width, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize({ width, height: 900 });
     for (const path of ["/", "/demo"]) {
       await page.goto(path);
-      await page.waitForSelector(".recharts-area-curve");
+      await (path === "/" ? page.frameLocator("iframe") : page)
+        .locator(".recharts-area-curve")
+        .first()
+        .waitFor();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
         path:

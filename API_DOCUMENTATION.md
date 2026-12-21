@@ -4,3 +4,5 @@ GET / serves the homepage. /demo accepts the market query Meesho, Myntra, Flipka
 Verified users can open /onboarding, /dashboard and /dashboard/settings/{profile,business,marketplaces,security,preferences,team}. The business query selects an accessible UUID. Next.js server actions in lib/auth.ts and lib/save.ts perform mutations.
 
 Future FastAPI adapters can use the PostgREST RPCs create_workspace(info jsonb, channels text[], cost numeric, mode text) returning a UUID and set_markets(b uuid, channels text[]) returning void. Forward the authenticated user JWT and publishable key. Business input names are defined in lib/workspace.ts. Never use a privileged credential for tenant requests.
+
+POST /api/parse accepts a bounded binary file with business and ext parameters. GET /api/books returns scoped active entries and history. POST /api/evidence and GET /api/evidence use ticket IDs. GET /api/health checks the web process only. POST /api/cashfree/webhook requires a signed sandbox event.

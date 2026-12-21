@@ -348,4 +348,95 @@ progress {
   }
 }
 
-.fields, .dataGrid,.fields .panel,.fields>*,.panel{min-width:0}.fields{grid-template-columns:minmax(0,1fr)}.dropzone{border:2px dashed var(--blue);padding:22px;background:var(--wash);border-radius:16px}.fields .metrics{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}.fields .metrics strong{font-size:20px}.dataGrid button{color:var(--blue)}:focus-visible{outline:3px solid #538bff;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media print{aside,header,.bar,.bottom,button,.heading,.dataGrid label,footer{display:none!important}.scroll{overflow:visible}table{white-space:normal;font-size:9px}}
+.fields,
+.dataGrid,
+.fields .panel,
+.fields > *,
+.panel {
+  min-width: 0;
+}
+.fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dropzone {
+  border: 2px dashed var(--blue);
+  padding: 22px;
+  background: var(--wash);
+  border-radius: 16px;
+}
+.fields .metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+}
+.fields .metrics strong {
+  font-size: 20px;
+}
+.dataGrid button {
+  color: var(--blue);
+}
+:focus-visible {
+  outline: 3px solid #538bff;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  aside,
+  header,
+  .bar,
+  .bottom,
+  button,
+  .heading,
+  .dataGrid label,
+  footer {
+    display: none !important;
+  }
+  .scroll {
+    overflow: visible;
+  }
+  table {
+    white-space: normal;
+    font-size: 9px;
+  }
+}
+
+.toolCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  gap: 18px;
+}
+.toolCards .box:hover {
+  border-color: var(--blue);
+}
+.toolCards small {
+  color: var(--blue);
+}
+.entryRight .logo img {
+  width: 30px;
+}
+.fields input[type="file"] {
+  max-width: 100%;
+}
+@media print {
+  body:has(.printout) * {
+    visibility: hidden;
+  }
+  body:has(.printout) .printout,
+  body:has(.printout) .printout * {
+    visibility: visible;
+  }
+  .printout {
+    position: absolute;
+    inset: 20px;
+    display: block !important;
+  }
+  .printout > div {
+    margin-top: 15px;
+  }
+  .dataGrid th button {
+    display: block !important;
+  }
+}

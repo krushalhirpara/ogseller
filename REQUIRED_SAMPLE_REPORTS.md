@@ -1,0 +1,3 @@
+# Verification fixtures needed
+For Meesho supply anonymized orders, returns, RTO, payout, ads, penalties and compensation. For Myntra supply MDirect, prepaid and postpaid, style mapping, returns and logistics. For Amazon India supply orders, settlements, FBA, refunds, reimbursements, fees and advertising. For Flipkart supply orders, settlements, returns, commission, logistics, SPF and advertising.
+Include linked IDs and bank references, fee schedules with dates, expected totals, adjustments across months and representative shipping labels. Preserve sheet layouts and remove personal information. Keep all files outside Git.

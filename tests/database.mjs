@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const db = new PGlite();
 const ids = [1, 2, 3].map((n) => "00000000-0000-4000-8000-00000000000" + n);
-await db.exec(`create role anon; create role authenticated; create schema auth;
+await db.exec(`create role service_role;create role anon; create role authenticated; create schema auth;
 create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.uid',true)::uuid $$;
 grant usage on schema auth to authenticated;
@@ -11,7 +11,21 @@ insert into auth.users values ('${ids[0]}',now()),('${ids[1]}',now()),('${ids[2]
 await db.exec(
   readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"),
 );
-await db.exec(readFileSync("supabase/migrations/202612200002_operations.sql","utf8"));
+await db.exec(
+  readFileSync("supabase/migrations/202612200002_operations.sql", "utf8"),
+);
+await db.exec(
+  readFileSync("supabase/migrations/202612200003_platform.sql", "utf8"),
+);
+await db.exec(
+  "create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert on storage.objects to authenticated",
+);
+await db.exec(
+  readFileSync("supabase/migrations/202612200004_evidence.sql", "utf8"),
+);
+await db.exec(
+  readFileSync("supabase/migrations/202612200005_access.sql", "utf8"),
+);
 const as = async (i) =>
   db.exec(`set role authenticated; set test.uid='${ids[i]}'`);
 const rows = async (sql) => (await db.query(sql)).rows;
@@ -38,18 +52,51 @@ assert.deepEqual(await rows("select full_name,is_super_admin from profiles"), [
 assert.equal((await rows("select * from business_members")).length, 1);
 await assert.rejects(create("invalid"), /check constraint/);
 assert.equal((await rows("select * from businesses")).length, 1);
-const batchSql=`select post_report('${a}','Amazon','Order',repeat('a',64),'sample.csv','{}','[{"reference":"01","date":"2026-05-01"}]') as id`
-const batch=(await rows(batchSql))[0].id
-await assert.rejects(rows(batchSql),/duplicate/)
-await assert.rejects(rows(batchSql.replace("repeat('a'","repeat('b'")),/duplicate/)
-await as(1)
-assert.deepEqual(await rows("select * from seller_entries"),[])
-await assert.rejects(rows(batchSql),/Unauthorized/)
-await assert.rejects(rows("select reverse_report('"+a+"','"+batch+"')"),/Unauthorized/)
-await as(0)
-await rows("select reverse_report('"+a+"','"+batch+"')")
-assert.equal((await rows("select * from seller_entries where not reversed")).length,0)
-await rows(batchSql)
+const ticket = (
+  await rows(
+    "insert into tickets(business_id,category,priority,message) values('" +
+      a +
+      "','Test','Normal','Test') returning id",
+  )
+)[0].id;
+await rows(
+  "insert into ticket_messages(ticket_id,body) values('" +
+    ticket +
+    "','Reply')",
+);
+await rows(
+  "insert into storage.objects values('ogseller-support','" +
+    a +
+    "/" +
+    ticket +
+    "/evidence')",
+);
+assert.equal((await rows("select * from storage.objects")).length, 1);
+await as(1);
+assert.deepEqual(await rows("select * from storage.objects"), []);
+assert.deepEqual(await rows("select * from ticket_messages"), []);
+await as(0);
+const batchSql = `select post_report('${a}','Amazon','Order',repeat('a',64),'sample.csv','{}','[{"reference":"01","date":"2026-05-01"}]') as id`;
+const batch = (await rows(batchSql))[0].id;
+await assert.rejects(rows(batchSql), /duplicate/);
+await assert.rejects(
+  rows(batchSql.replace("repeat('a'", "repeat('b'")),
+  /duplicate/,
+);
+await as(1);
+assert.deepEqual(await rows("select * from seller_entries"), []);
+await assert.rejects(rows(batchSql), /Unauthorized/);
+await assert.rejects(
+  rows("select reverse_report('" + a + "','" + batch + "')"),
+  /Unauthorized/,
+);
+await as(0);
+await rows("select reverse_report('" + a + "','" + batch + "')");
+assert.equal(
+  (await rows("select * from seller_entries where not reversed")).length,
+  0,
+);
+await rows(batchSql);
 await as(1);
 await assert.rejects(initProfile("Other"), /row-level/);
 for (const t of [
@@ -125,6 +172,60 @@ assert.equal((await rows("select name from businesses"))[0].name, "Edited");
 assert.equal(
   (await rows("select packaging from business_settings"))[0].packaging,
   "23.45",
+);
+assert.deepEqual(await rows("select * from admin_directory()"), []);
+await assert.rejects(
+  rows("select confirm_sandbox('" + a + "',199)"),
+  /permission/,
+);
+await db.exec(
+  "reset role;insert into sandbox_orders(id,business_id,plan,rupees,days) values('" +
+    a +
+    "','" +
+    a +
+    "','Starter',199,30);set role service_role",
+);
+const paid = async (amount) =>
+  (await rows("select confirm_sandbox('" + a + "'," + amount + ") as ok"))[0]
+    .ok;
+assert.equal(await paid(198), false);
+assert.equal(await paid(199), true);
+assert.equal(await paid(199), false);
+await as(0);
+assert.equal((await rows("select plan from subscriptions"))[0].plan, "Starter");
+await assert.rejects(
+  rows("select manage_account('" + ids[1] + "',true)"),
+  /Admin required/,
+);
+await db.exec(
+  "reset role; update profiles set is_super_admin=true where id='" +
+    ids[0] +
+    "'",
+);
+await as(0);
+await rows("select manage_account('" + ids[1] + "',true)");
+await as(1);
+assert.deepEqual(await rows("select * from businesses"), []);
+await assert.rejects(create(), /suspended/);
+await as(0);
+await rows("select manage_account('" + ids[1] + "',false)");
+await rows("select assign_plan('" + a + "','Growth',15,true)");
+assert.equal(
+  (
+    await rows("select trial from subscriptions where business_id='" + a + "'")
+  )[0].trial,
+  true,
+);
+await rows("select end_plan('" + a + "')");
+assert.equal(
+  (
+    await rows(
+      "select expires_at<=now() as expired from subscriptions where business_id='" +
+        a +
+        "'",
+    )
+  )[0].expired,
+  true,
 );
 await db.exec("reset role; set role anon");
 await assert.rejects(rows("select * from businesses"), /permission/);

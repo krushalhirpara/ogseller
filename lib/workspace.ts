@@ -9,7 +9,8 @@ export const settings = [
   "team",
 ];
 export const fields = {
-  name: "Business name", brand:"Brand name",
+  name: "Business name",
+  brand: "Brand name",
   business_type: "Business type",
   owner_name: "Owner name",
   mobile: "Mobile number",

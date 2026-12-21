@@ -11,10 +11,9 @@
 - [ ] Verify email delivery, registration, login, Google OAuth, logout, password reset and cookie lifetime
 - [ ] Verify authenticated onboarding, team management and six settings screens in browser after refresh
 - [ ] Configure public contact, social links and review preview legal copy before launch
-- [ ] Phase 3 uploads, validation, mapping and history
-- [ ] Phase 4 reconciliation and accounting
-- [ ] Phase 5 inventory, expenses, reports and exports
-- [ ] Phase 6 admin and sandbox subscriptions
-- [ ] Phase 7 functional tools, extended QA and deployment
 
-Future modules are labelled in the demo. Finance and report links currently show order records or filtered subsets. No real payments or uploads.
+[T] Phase 0 inspected main 9dd714d and pending OAuth changes. No existing marketplace samples. Reuse Next SSR and Supabase migrations.
+[~] Phase 2 branding, authentication, onboarding
+[B] Hosted Supabase publishable key, SMTP and interactive account verification
+
+See DEVELOPMENT_PROGRESS.md for the current Phase 3 through 9 checklist.

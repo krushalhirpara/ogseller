@@ -10,7 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Logo, Theme } from "./shared";
-import Dashboard from "./dashboard";
+
 import { Button } from "../components/ui/button";
 import { Pricing, Footer, Navigation } from "./marketing";
 function Demo() {
@@ -75,7 +75,11 @@ export default function Home() {
             </Button>
           </div>
           <div className="wrap preview">
-            <Dashboard preview />
+            <iframe
+              title="Interactive OgSeller demo"
+              src="/demo?preview=1"
+              className="w-full h-[650px] border-none"
+            />
           </div>
         </div>
         <section id="Marketplaces">
@@ -129,7 +133,7 @@ export default function Home() {
           {[
             [
               "Can I import my own reports?",
-              "This preview uses synthetic records. Report imports are planned for a later release.",
+              "Use the import center in a configured workspace. Map your report columns and review every row before confirming. The preview uses synthetic data.",
             ],
             [
               "How can I inspect missing payments?",

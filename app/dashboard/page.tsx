@@ -1,4 +1,5 @@
-import {modules} from '../../lib/modules'
+import Services from "./services";
+import { modules } from "../../lib/modules";
 import { account } from "../../lib/server";
 import { settings, type Business } from "../../lib/workspace";
 import { notFound, redirect } from "next/navigation";
@@ -9,12 +10,17 @@ export default async function Page({
   params,
   searchParams,
 }: {
-  params: Promise<{ tab?: string;module?:string }>;
+  params: Promise<{ tab?: string; module?: string }>;
   searchParams: Promise<Record<string, string>>;
 }) {
   const { user, db } = await account();
   const tab = (await params).tab || (await params).module || "dashboard";
-  if (tab !== "dashboard" && !settings.includes(tab)&&!Object.hasOwn(modules,tab)) notFound();
+  if (
+    tab !== "dashboard" &&
+    !settings.includes(tab) &&
+    !Object.hasOwn(modules, tab)
+  )
+    notFound();
   const q = await searchParams;
   if (q.switchError)
     return (
@@ -30,7 +36,11 @@ export default async function Page({
     </main>
   );
   const [companies, prefs, profile] = await Promise.all([
-    db.from("businesses").select("*").order("name"),
+    db
+      .from("businesses")
+      .select("*,business_members!inner(user_id)")
+      .eq("business_members.user_id", user.id)
+      .order("name"),
     db
       .from("user_preferences")
       .select("business_id")
@@ -39,7 +49,8 @@ export default async function Page({
     db.from("profiles").select("*").eq("id", user.id).maybeSingle(),
   ]);
   if (companies.error || prefs.error || profile.error) return error;
-  if (!companies.data.length) redirect("/onboarding");
+  if (!companies.data.length)
+    redirect(profile.data?.is_super_admin ? "/admin" : "/onboarding");
   const business =
     companies.data.find(
       (c: Business) => c.id === (q.business || prefs.data?.business_id),
@@ -70,6 +81,11 @@ export default async function Page({
   if (!role) return error;
   return (
     <WorkspaceView
+      services={
+        ["subscription", "support"].includes(tab) ? (
+          <Services business={id} tab={tab} result={q.result} />
+        ) : null
+      }
       tab={tab}
       saved={q.saved === "1"}
       logoutError={!!q.logoutError}

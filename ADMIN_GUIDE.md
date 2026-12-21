@@ -1,0 +1,2 @@
+# Platform access
+Only a trusted database operator can provision profiles.is_super_admin. Do not infer privileges from OAuth metadata. /admin exposes directories, subscriptions, sandbox payments, plans, coupons, imports, support, environment guidance and audit records. Assignment replaces expiry. Suspension blocks workspace access. Review actions in audit logs. Hosted authorization remains unverified.

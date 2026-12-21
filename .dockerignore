@@ -4,3 +4,11 @@ node_modules
 .git
 test-results
 *.log
+
+.venv
+__pycache__
+credentials*
+client_secret*
+*.pem
+*.key
+*.tsbuildinfo

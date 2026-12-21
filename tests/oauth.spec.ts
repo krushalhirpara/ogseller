@@ -54,12 +54,9 @@ test("cancellation and missing code return only to login", async ({ page }) => {
       "http://localhost:3000/login?oauthError=" + reason,
     );
     await expect(
-      page
-        .getByRole("alert")
-        .filter({
-          hasText:
-            reason === "cancelled" ? "cancelled" : "Missing sign-in code",
-        }),
+      page.getByRole("alert").filter({
+        hasText: reason === "cancelled" ? "cancelled" : "Missing sign-in code",
+      }),
     ).toBeVisible();
   }
 });

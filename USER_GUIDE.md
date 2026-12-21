@@ -1,0 +1,2 @@
+# OgSeller
+Explore /demo for synthetic records. Register, confirm your email and finish business setup. Open /dashboard/upload to add orders, products, costs and payments. Check unmatched payments under Reconciliation and bank credits under Bank. Record stock dispatches and returns explicitly. Use the business selector before importing. /tools processes files in the browser. Validate labels on a real scanner and review invoice drafts before use.

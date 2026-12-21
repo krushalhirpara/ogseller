@@ -1,12 +1,16 @@
-# OgSeller development
-[T] Phase 0 inspected main 9dd714d and pending OAuth changes. No existing marketplace samples. Reuse Next SSR and Supabase migrations.
-[~] Phase 2 branding, authentication, onboarding
-[B] Hosted Supabase publishable key, SMTP and interactive account verification
-[T] 3 bounded parser and transactional RPC tested independently, hosted pipeline unverified
-[T] 4 integer paise calculations, provisional ledger
-[T] 5 synthetic payments, differences and return conditions
-[I] 6 warehouse movement, suppliers and historical costs
-[~] 7 admin, support and sandbox
-[ ] 8 tools
-[ ] 9 testing and deployment
-No production changes authorized.
+# OgSeller development checkpoint
+[~] Phase 9 review. Local changes span app, lib, tests, worker, deploy, supabase, dependencies and documentation. See git diff --stat 9dd714d HEAD for file details.
+[T] Phase 0 OgSeller branding, SVG, metadata and public demo.
+[I] Phase 2 Auth, account settings and business onboarding. Local PKCE and anonymous route tests passed.
+[B] Supabase publishable key missing. Hosted migrations, Google completion, SMTP and authenticated screens unverified.
+[T] Phase 3 Python parsing and database batch import, rollback and duplicate checks tested independently.
+[B] Native channel formats and label verification require genuine anonymized samples.
+[T] Phases 4 and 5 synthetic calculations, reconciliation, returns and provisional journal. Engine-only benchmark on 1k/10k/50k/100k orders took 45/225/1088/1990 ms in the initial synthetic run. No end-to-end scale claim.
+[I] Phase 6 stock movements, suppliers, purchases and historical costs. Full purchasing workflow pending.
+[T] Phase 7 database policies, suspension, assignment, private evidence isolation and repeat payment rejection in embedded Postgres. Admin and checkout UI need authenticated review.
+[B] Cashfree sandbox credentials and webhook delivery. No live payments enabled.
+[T] Phase 8 all 40 utilities exercised with synthetic inputs. Verify actual exported content and invoice and label layouts separately.
+[T] Phase 9 lint, type checking, production build, four Python tests, financial expectations, local SQL and 24 Playwright tests in initial full run.
+[I] Docker, Nginx, health check and backup preparation. Docker and restore drill unverified.
+[ ] Next: check hosted migration history against 001 through 005, then test signup, imports, rollback and permissions with two controlled accounts in staging. Continue durable queues, streaming exports, full ledger reversals, fee and tax verification, advanced inventory, plan limits, recurring payments, refund status, security review and recovery testing.
+No production deployment or hosted database changes.
