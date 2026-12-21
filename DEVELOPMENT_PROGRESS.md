@@ -12,10 +12,20 @@
 [T] Phase 8 all 40 utilities exercised with synthetic inputs. Verify actual exported content and invoice and label layouts separately.
 [T] Phase 9 lint, type checking, production build, four Python tests, financial expectations, local SQL and 25 Playwright tests in latest run.
 [I] Docker, Nginx, health check and backup preparation. Docker and restore drill unverified.
-[ ] Next: check hosted migration history against 001 through 006, then test signup, imports, rollback and permissions with two controlled accounts in staging. Continue automatic recovery of interrupted jobs, full ledger reversals, fee and tax verification, advanced inventory, plan limits, recurring payments, refund status, security review and recovery testing.
+[ ] Next: check hosted migration history against 001 through 007, then test signup, imports, rollback and permissions with two controlled accounts in staging. Continue automatic recovery of interrupted jobs, full ledger reversals, fee and tax verification, advanced inventory, plan limits, recurring payments, refund status, security review and recovery testing.
 ## Continuation from 0de846d
 [T] Database migration 202612210006_jobs.sql applied only to disposable PostgreSQL. Tests cover successful retry after duplicate reversal, failed retries, cancellation, payload denial, idempotent posting and denied cross-business access.
 [I] app/dashboard/jobs.tsx, operations.tsx, imports.tsx and lib/report-actions.ts queue confirmed rows and offer recovery. app/api/export/route.ts streams formula-escaped CSV. Live verification pending.
 [T] lib/books.ts and tests/finance.mjs now separate purchase orders, stock receipts and returns. 42 expected results plus rejection tests.
 [ ] Next independent work: add a background recovery scheduler with least privilege, and snapshot large exports. Then complete advanced purchasing, bank allocation and accounting corrections.
 No production deployment or hosted database changes.
+
+## Recovery, reconciliation and purchasing
+[T] Phase 3 migration 007 passed disposable PostgreSQL checks for queued work and export membership across rollback. No hosted changes. Recovery requires a visible authenticated dashboard. Failed jobs still need manual review.
+[T] Phases 4 to 6 passed 54 financial expectations plus rejection cases. Missing payment UTRs use unique marketplace settlement mappings. Ambiguous settlements remain separate. Supplier invoices group by marketplace, supplier and explicit invoice. Unallocated lines remain separate. Purchase commitments are excluded from input tax and returns reduce it.
+[I] Phase 8 CSV exports freeze batch IDs and counts and abort incomplete reads. Test actual downloads under concurrent reversal with staging accounts.
+[B] Phase 2 and 7 hosted authentication, SMTP and Cashfree sandbox checks still require configuration. Native parser and label checks need anonymized source reports.
+[ ] Next independent work includes unattended recovery, ledger correction entries, subscription limits and restore drills. Check hosted migration history before staging tests.
+
+[T] Phase 6 purchaseOrder links partial receipts by marketplace, supplier, warehouse, SKU and original line reference. Returns reopen quantities. Unknown orders and excess deliveries are flagged.
+[T] Phase 9 lint, TypeScript, finance and production build passed after receipt integration. Parser and database suites passed. 25 Playwright checks passed on public, demo and protected routes. Authenticated purchasing screens still need staging verification. Local health returned 200.

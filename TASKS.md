@@ -21,3 +21,8 @@ See DEVELOPMENT_PROGRESS.md for the current Phase 3 through 9 checklist.
 [T] Persisted imports, duplicate prevention, role isolation, retries and cancellation tested in disposable PostgreSQL.
 [T] Purchase order, invoice and return movements tested on synthetic records.
 [I] Streaming CSV export and queue UI require authenticated staging checks.
+
+[T] Recovery and frozen export manifest tested in disposable PostgreSQL through migration 007.
+[T] Settlement matching and supplier invoice allocation covered by synthetic tests.
+[I] Verify authenticated recovery, invoice and tax screens and downloaded CSV with controlled accounts.
+[T] Partial receipts and over-receipts tested. Next cover ledger corrections and unattended recovery. See DEVELOPMENT_PROGRESS.md for remaining work.

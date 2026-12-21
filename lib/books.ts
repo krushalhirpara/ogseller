@@ -14,7 +14,7 @@ export const schema = {
   Claim: "order! category! amount! status! due evidence notes recovered",
   Supplier: "name! mobile email address",
   Purchase:
-    "sku! quantity! cost! supplier! warehouse! action invoice tax cgst sgst igst hsn",
+    "sku! quantity! cost! supplier! warehouse! action invoice tax cgst sgst igst hsn purchaseOrder",
   "Supplier payment": "supplier! amount! invoice",
 };
 export type Kind = keyof typeof schema;
@@ -129,6 +129,7 @@ export function normalize(kind: Kind, raw: Data) {
         "item",
         "utr",
         "settlement",
+        "purchaseOrder",
         "suborder",
       ].includes(k) &&
       /^[+-]?[\d.]+e[+-]?\d+$/i.test(v)
@@ -225,6 +226,43 @@ export function books(
   const historical = new Map<Entry, { cost?: Data; rate?: Data }>(),
     bank = new Map<string, bigint>(),
     payout = new Map<string, bigint>();
+  const receipts = new Map<
+    string,
+    {
+      marketplace: string;
+      supplier: string;
+      warehouse: string;
+      sku: string;
+      reference: string;
+      ordered: bigint;
+      received: bigint;
+      returned: bigint;
+    }
+  >();
+  const invoices = new Map<string, bigint>();
+  function payable(m: string, d: Data, value: bigint) {
+    add(suppliers, key(m, d.supplier), value);
+    add(
+      invoices,
+      JSON.stringify([
+        m,
+        d.supplier,
+        d.invoice || null,
+        d.invoice ? null : d.reference,
+      ]),
+      value,
+    );
+  }
+  const transfers = new Map<string, string | null>();
+  for (const { kind, details: d, marketplace: m } of rows) {
+    if ((kind === "Bank" || kind === "Payment") && d.utr && d.settlement) {
+      const id = key(m, d.settlement);
+      transfers.set(
+        id,
+        transfers.has(id) && transfers.get(id) !== d.utr ? null : d.utr,
+      );
+    }
+  }
   const journal: {
     date: string;
     reference: string;
@@ -264,7 +302,29 @@ export function books(
         }
     }
 
-    if (k === "Purchase" && d.action === "Purchase order") continue;
+    if (k === "Purchase") {
+      const commitment = d.action === "Purchase order";
+      const reference = commitment ? d.reference : d.purchaseOrder;
+      if (reference) {
+        const id = key(m, d.supplier, d.warehouse, d.sku, reference);
+        const line = receipts.get(id) ?? {
+          marketplace: m,
+          supplier: d.supplier,
+          warehouse: d.warehouse,
+          sku: d.sku,
+          reference,
+          ordered: 0n,
+          received: 0n,
+          returned: 0n,
+        };
+        if (commitment) line.ordered += BigInt(d.quantity);
+        else if (d.action === "Purchase return")
+          line.returned += BigInt(d.quantity);
+        else line.received += BigInt(d.quantity);
+        receipts.set(id, line);
+      }
+      if (commitment) continue;
+    }
     const purchaseReturn = k === "Purchase" && d.action === "Purchase return";
     if (
       k === "Product" ||
@@ -292,12 +352,12 @@ export function books(
         const v = cents(d.cost) * units * sign;
         post(r, "Inventory", "Payables", v);
         post(r, "Input tax", "Payables", sign * cents(d.tax));
-        add(suppliers, key(m, d.supplier), v + sign * cents(d.tax));
+        payable(m, d, v + sign * cents(d.tax));
       }
     }
     if (k === "Supplier payment") {
       post(r, "Payables", "Bank", cents(d.amount));
-      add(suppliers, key(m, d.supplier), -cents(d.amount));
+      payable(m, d, -cents(d.amount));
     }
     if (k === "Expense") {
       post(r, "Expense", "Bank", cents(d.amount));
@@ -308,7 +368,10 @@ export function books(
       post(r, "Bank", "Payout clearing", cents(d.amount));
     }
     if (k === "Payment") {
-      if (d.utr) add(payout, key(m, d.utr), cents(d.amount));
+      const utr = d.utr || transfers.get(key(m, d.settlement));
+      if (utr) add(payout, key(m, utr), cents(d.amount));
+      else if (d.settlement)
+        add(payout, key(m, "Settlement", d.settlement), cents(d.amount));
       post(r, "Payout clearing", "Receivable", cents(d.amount));
     }
   }
@@ -546,8 +609,36 @@ export function books(
       id,
       expected: payout.get(id),
       received: bank.get(id),
+      gap: (payout.get(id) ?? 0n) - (bank.get(id) ?? 0n),
       matched: payout.has(id) && bank.get(id) === payout.get(id),
     }),
   );
-  return { orders, journal, unmatched, deposits, stock, suppliers, costs };
+  return {
+    orders,
+    journal,
+    unmatched,
+    deposits,
+    stock,
+    suppliers,
+    invoices,
+    receipts: Array.from(receipts.values(), (r) => {
+      const open = r.ordered - r.received + r.returned;
+      return {
+        ...r,
+        open,
+        status: !r.ordered
+          ? "Unknown order"
+          : r.returned > r.received
+            ? "Check returns"
+            : open < 0n
+              ? "Over-received"
+              : !open
+                ? "Complete"
+                : open === r.ordered
+                  ? "Open"
+                  : "Partial",
+      };
+    }),
+    costs,
+  };
 }

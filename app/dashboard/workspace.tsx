@@ -1,5 +1,6 @@
 "use client";
 import { Presets } from "./trends";
+import Recovery from "./recovery";
 import Operations from "./operations";
 import { modules } from "../../lib/modules";
 import { useState, useActionState } from "react";
@@ -61,6 +62,7 @@ export default function WorkspaceView({
   }
   return (
     <div className={"shell real " + (menu ? "toggled" : "")}>
+      {w.role !== "viewer" && <Recovery business={id} />}
       <aside>
         <div className="between">
           <Logo />

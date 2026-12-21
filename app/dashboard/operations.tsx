@@ -34,6 +34,13 @@ export default function Operations({
     [error, warn] = useState(""),
     [sku, select] = useState("");
   const b = w.business.id;
+  const [revision, refresh] = useState(0);
+  useEffect(() => {
+    const listener = () => refresh((n) => n + 1);
+    window.addEventListener("ogseller:import", listener);
+    return () => window.removeEventListener("ogseller:import", listener);
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/books?business=" + b, {
@@ -54,7 +61,7 @@ export default function Operations({
           );
       });
     return () => controller.abort();
-  }, [b]);
+  }, [b, revision]);
   const selected = useMemo(
     () =>
       state?.entries.filter(
@@ -284,7 +291,16 @@ export default function Operations({
                       reference: x.id,
                       payout: rupees(x.expected ?? null),
                       bank: rupees(x.received ?? null),
-                      status: x.matched ? "Matched" : "Review",
+                      difference: rupees(x.gap),
+                      status: x.matched
+                        ? "Matched"
+                        : x.expected === undefined
+                          ? "Unallocated deposit"
+                          : x.received === undefined
+                            ? "Missing deposit"
+                            : x.gap > 0n
+                              ? "Short deposit"
+                              : "Excess deposit",
                     }))}
                   />
                 </div>
@@ -338,14 +354,49 @@ export default function Operations({
                 </div>
               )}
               {tab === "purchases" && (
-                <p className="notice">
-                  Purchase orders are commitments only. Record the invoice when
-                  goods arrive. Enter positive units and tax for purchase
-                  returns. Use a distinct reference for each event.
-                </p>
+                <div className="panel">
+                  <p className="notice">
+                    Purchase orders are commitments only. Record the invoice
+                    when goods arrive. Enter positive units and tax for purchase
+                    returns. Use a distinct reference for each event. Set
+                    purchaseOrder on invoices and returns to the original order
+                    line reference. Returns reopen units for replacement.
+                  </p>
+                  <h3>Purchase receipts across all dates</h3>
+                  <DataTable
+                    rows={result.receipts.map((r) => ({
+                      ...r,
+                      ordered: String(r.ordered),
+                      received: String(r.received),
+                      returned: String(r.returned),
+                      open: String(r.open),
+                    }))}
+                  />
+                </div>
               )}
               {tab === "suppliers" && (
                 <div className="panel">
+                  <h3>Invoice balances across all dates</h3>
+                  <DataTable
+                    rows={Array.from(result.invoices, ([id, value]) => {
+                      const [marketplace, supplier, invoice, reference] =
+                        JSON.parse(id);
+                      return {
+                        marketplace,
+                        supplier,
+                        invoice: invoice || "Unallocated",
+                        reference: reference || "",
+                        balance: rupees(value),
+                        status: !invoice
+                          ? "Review"
+                          : value === 0n
+                            ? "Settled"
+                            : value > 0n
+                              ? "Outstanding"
+                              : "Credit",
+                      };
+                    })}
+                  />
                   <h3>All-time outstanding</h3>
                   <DataTable
                     rows={Array.from(result.suppliers, ([supplier, v]) => ({
@@ -360,8 +411,21 @@ export default function Operations({
                   <h3>Input tax by invoice</h3>
                   <DataTable
                     rows={visible
-                      .filter((x) => ["Purchase", "Expense"].includes(x.kind))
-                      .map(source)}
+                      .filter(
+                        (x) =>
+                          x.kind === "Expense" ||
+                          (x.kind === "Purchase" &&
+                            x.details.action !== "Purchase order"),
+                      )
+                      .map((x) => ({
+                        ...source(x),
+                        netInputTax: rupees(
+                          (x.kind === "Purchase" &&
+                          x.details.action === "Purchase return"
+                            ? -1n
+                            : 1n) * cents(x.details.tax),
+                        ),
+                      }))}
                   />
                   <h3>Output tax for accountant review</h3>
                   <DataTable

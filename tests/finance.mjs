@@ -141,6 +141,43 @@ const purchases = [
   row("Supplier payment", { reference: "p", amount: "60", supplier: "S" }),
 ];
 const result = books(purchases);
+const linkedPurchases = purchases
+  .slice(0, 3)
+  .map((x) => ({ ...x, details: { ...x.details, purchaseOrder: "po" } }));
+eq(books(linkedPurchases).receipts[0].open, 12n);
+eq(books(linkedPurchases).receipts[0].status, "Partial");
+eq(books(linkedPurchases.slice(1)).receipts[0].status, "Unknown order");
+const extra = (units) => ({
+  ...linkedPurchases[1],
+  details: {
+    ...linkedPurchases[1].details,
+    reference: "extra",
+    quantity: units,
+  },
+});
+eq(books([...linkedPurchases, extra("12")]).receipts[0].status, "Complete");
+eq(
+  books([...linkedPurchases, extra("13")]).receipts[0].status,
+  "Over-received",
+);
+eq(result.invoices.size, 3);
+const billed = purchases.map((x) => ({
+  ...x,
+  details: { ...x.details, invoice: "I1" },
+}));
+eq([...books(billed).invoices.values()], [10000n]);
+eq(
+  books([
+    ...billed,
+    row("Supplier payment", {
+      reference: "p2",
+      supplier: "S2",
+      invoice: "I1",
+      amount: "10",
+    }),
+  ]).invoices.size,
+  2,
+);
 eq([...result.stock.values()], [8n]);
 eq([...result.suppliers.values()], [10000n]);
 eq(
@@ -162,6 +199,16 @@ eq(
     ]).stock.values(),
   ],
   [10n],
+);
+const wire = (utr, market) =>
+  row("Bank", { reference: utr, amount: "50", settlement: "S", utr }, market);
+const linked = pay("50", "linked", { utr: "", settlement: "S" });
+eq(books([linked, wire("A")]).deposits[0].matched, true);
+eq(books([wire("A"), wire("B"), linked]).deposits.length, 3);
+eq(books([wire("A", "Flipkart"), linked]).deposits.length, 2);
+eq(
+  books([wire("A"), linked, pay("20", "bonus", { utr: "A" })]).deposits[0].gap,
+  2000n,
 );
 console.log(
   n,

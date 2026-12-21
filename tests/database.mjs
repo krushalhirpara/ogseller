@@ -29,6 +29,9 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/202612210006_jobs.sql", "utf8"),
 );
+await db.exec(
+  readFileSync("supabase/migrations/202612210007_recovery.sql", "utf8"),
+);
 const as = async (i) =>
   db.exec(`set role authenticated; set test.uid='${ids[i]}'`);
 const rows = async (sql) => (await db.query(sql)).rows;
@@ -103,12 +106,48 @@ const second = (
   await rows(queue.replace('01",', '02",').replace("repeat('c'", "repeat('d'"))
 )[0].id;
 const complete = () => rows("select process_report('" + second + "') as state");
-assert.equal((await complete())[0].state, "Completed");
+const resume = async () =>
+  (await rows("select resume_imports('" + a + "') as n"))[0].n;
+assert.equal(await resume(), 0);
+await db.exec(
+  "reset role;update import_jobs set created_at=now()-interval '2 minutes' where id='" +
+    second +
+    "'",
+);
+await as(1);
+await assert.rejects(resume(), /Unauthorized/);
+assert.deepEqual(
+  (await rows("select export_manifest('" + a + "') as manifest"))[0].manifest,
+  [],
+);
+await as(0);
+assert.equal(await resume(), 1);
+assert.equal(await resume(), 0);
+const manifest = (
+  await rows("select export_manifest('" + a + "') as manifest")
+)[0].manifest;
+assert.equal(manifest.length, 2);
+
 assert.equal((await complete())[0].state, "Completed");
 const saved = (
   await rows("select batch_id from import_jobs where id='" + second + "'")
 )[0].batch_id;
 await rows("select reverse_report('" + a + "','" + saved + "')");
+assert.equal(
+  (await rows("select export_manifest('" + a + "') as manifest"))[0].manifest
+    .length,
+  1,
+);
+assert.equal(
+  (
+    await rows(
+      "select * from seller_entries where batch_id in ('" +
+        manifest.map((x) => x.id).join("','") +
+        "')",
+    )
+  ).length,
+  2,
+);
 assert.equal(await runJob("retry"), "Failed");
 assert.equal(
   (await rows("select attempts from import_jobs where id='" + queued + "'"))[0]

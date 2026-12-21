@@ -14,6 +14,14 @@ export async function GET(req: Request) {
     .eq("business_id", b)
     .single();
   if (!data) return new Response(null, { status: 403 });
+  const manifest = await db.rpc("export_manifest", { b });
+  if (manifest.error)
+    return new Response("Export manifest unavailable", { status: 503 });
+  const batches = z
+    .array(z.object({ id: z.uuid(), rows: z.number().int().positive() }))
+    .parse(manifest.data);
+  let offset = 0,
+    remaining = 0;
   const fields = Array.from(
     new Set(kinds.flatMap((k) => columns(k).map((c) => c.replace("!", "")))),
   );
@@ -26,11 +34,20 @@ export async function GET(req: Request) {
       controller.enqueue(encode.encode("\ufeff" + header.join(",") + "\r\n"));
     },
     async pull(controller) {
+      if (offset >= batches.length) {
+        controller.close();
+        return;
+      }
+      const group = batches.slice(offset, offset + 50);
+      if (!batch) remaining = group.reduce((sum, x) => sum + x.rows, 0);
       let query = db
         .from("seller_entries")
         .select("marketplace,kind,batch_id,line,details")
         .eq("business_id", b)
-        .eq("reversed", false);
+        .in(
+          "batch_id",
+          group.map((x) => x.id),
+        );
       if (batch)
         query = query.or(
           "batch_id.gt." +
@@ -46,10 +63,9 @@ export async function GET(req: Request) {
         .order("line")
         .limit(500);
       if (error) throw Error("Export interrupted");
-      if (!data.length) {
-        controller.close();
-        return;
-      }
+      if (!data.length || data.length > remaining)
+        throw Error("Export interrupted: incomplete snapshot");
+      remaining -= data.length;
       const page = data.map((r) => [
         r.marketplace,
         r.kind,
@@ -64,6 +80,11 @@ export async function GET(req: Request) {
       );
       batch = data[data.length - 1].batch_id;
       line = data[data.length - 1].line;
+      if (!remaining) {
+        offset += group.length;
+        line = 0;
+        batch = "";
+      }
     },
   });
   return new Response(body, {

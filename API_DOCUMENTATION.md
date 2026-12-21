@@ -7,4 +7,4 @@ Future FastAPI adapters can use the PostgREST RPCs create_workspace(info jsonb, 
 
 POST /api/parse accepts a bounded binary file with business and ext parameters. GET /api/books returns scoped active entries and history. POST /api/evidence and GET /api/evidence use ticket IDs. GET /api/health checks the web process only. POST /api/cashfree/webhook requires a signed sandbox event.
 
-GET /api/export?business=<uuid> streams active canonical entries from every marketplace and date in 500-row keyset pages. Requires a current membership and ignores screen filters. This is a live export, not an atomic snapshot. Avoid concurrent changes when reconciling totals.
+GET /api/export?business=<uuid> streams active canonical entries from every marketplace and date in 500-row keyset pages. Requires a current membership and ignores screen filters. The request freezes active batch IDs and counts before streaming. Subsequent imports are excluded and later reversals retain their original lines for this export. Discard interrupted downloads.

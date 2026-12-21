@@ -86,3 +86,10 @@ export async function processJob(job: string, cancel: boolean) {
   });
   return !error;
 }
+
+export async function recover(business: string) {
+  if (!z.uuid().safeParse(business).success) return 0;
+  const { db } = await account(false);
+  const { data, error } = await db.rpc("resume_imports", { b: business });
+  return error ? 0 : Number(data);
+}
