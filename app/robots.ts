@@ -1,3 +1,4 @@
+import { siteOrigin } from "../lib/site";
 export default function robots() {
   return {
     rules: {
@@ -13,6 +14,6 @@ export default function robots() {
         "/verify-email",
       ],
     },
-    sitemap: (process.env.SITE_URL || "http://localhost:3000") + "/sitemap.xml",
+    sitemap: siteOrigin() + "/sitemap.xml",
   };
 }

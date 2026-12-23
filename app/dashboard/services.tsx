@@ -1,5 +1,6 @@
 import Thread from "../thread";
 import { account } from "../../lib/server";
+import { razorEnabled } from "../../lib/razorpay";
 import { enabled } from "../../lib/cashfree";
 import { ticket, cancelPlan } from "../../lib/platform";
 import Checkout from "./checkout";
@@ -8,10 +9,12 @@ export default async function Services({
   business,
   tab,
   result,
+  selectedPlan,
 }: {
   business: string;
   tab: string;
   result: string;
+  selectedPlan?: string;
 }) {
   const { db, user } = await account();
   const { data: member } = await db
@@ -75,7 +78,7 @@ export default async function Services({
       .eq("business_id", business)
       .maybeSingle(),
     db
-      .from("sandbox_orders")
+      .from(razorEnabled ? "razorpay_orders" : "sandbox_orders")
       .select("*")
       .eq("business_id", business)
       .order("created_at", { ascending: false }),
@@ -93,8 +96,10 @@ export default async function Services({
           : "Free"}
       </h3>
       <p>
-        Sandbox only. No live billing. Import quotas count all batches including
-        reversals.
+        {razorEnabled
+          ? "One-time payments via Razorpay. No automatic renewal."
+          : "Live checkout unavailable."}{" "}
+        Import quotas count all batches including reversals.
       </p>
       <DataTable
         rows={plans.data.map((p) => ({
@@ -104,16 +109,16 @@ export default async function Services({
           imports: String(p.imports ?? "Unlimited"),
         }))}
       />
-      {enabled && member.role === "owner" ? (
+      {(razorEnabled || enabled) && member.role === "owner" ? (
         <Checkout
+          razor={razorEnabled}
+          initial={selectedPlan || String(user.user_metadata?.plan || "")}
           business={business}
           plans={plans.data.filter((p) => p.rupees > 0).map((p) => p.name)}
           ids={orders.data.filter((p) => !p.paid_at).map((p) => p.id)}
         />
       ) : (
-        <p>
-          Checkout requires an owner account and configured sandbox credentials.
-        </p>
+        <p>Checkout requires an owner account and payment configuration.</p>
       )}
       {sub &&
         Date.parse(sub.expires_at) > Date.now() &&
@@ -128,7 +133,7 @@ export default async function Services({
             </button>
           </form>
         )}
-      <h3>Sandbox payment history</h3>
+      <h3>{razorEnabled ? "Razorpay" : "Sandbox"} payment history</h3>
       <DataTable rows={orders.data} />
     </div>
   );

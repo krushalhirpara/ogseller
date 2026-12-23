@@ -74,6 +74,8 @@ test("OAuth exchange, registration boundaries, refresh, logout and replay", asyn
         );
       return Response.json([]);
     }
+    if (path.pathname === "/rest/v1/profiles" && init?.method === "POST")
+      return new Response(null, { status: 201 });
     if (path.pathname === "/rest/v1/profiles" && init?.method === "GET")
       return Response.json(
         state === "unknown" || state === "legacy-new"
@@ -92,7 +94,7 @@ test("OAuth exchange, registration boundaries, refresh, logout and replay", asyn
       ["registered", "login", "/dashboard"],
       ["unknown", "login", "/register?oauthError=registration"],
       ["unknown", "register", "/onboarding"],
-      ["incomplete", "login", "/register?oauthError=registration"],
+      ["incomplete", "login", "/onboarding"],
       ["suspended", "login", "/login?suspended=1"],
       ["legacy-new", "login", "/register?oauthError=registration"],
       ["legacy-new", "register", "/onboarding"],

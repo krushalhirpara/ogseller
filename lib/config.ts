@@ -1,3 +1,4 @@
+import { siteOrigin } from "./site";
 import type { CookieOptions } from "@supabase/ssr";
 export const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 // Read only on the server. Reject privileged credentials before creating a client.
@@ -16,7 +17,7 @@ export function options(o: CookieOptions, remember: boolean) {
   const next = {
     ...o,
     httpOnly: true,
-    secure: process.env.SITE_URL?.startsWith("https://") || false,
+    secure: siteOrigin()?.startsWith("https://") || false,
     sameSite: "lax" as const,
     path: "/",
   };

@@ -100,11 +100,11 @@ export function Pricing() {
   const [year, set] = useState(false);
   return (
     <section id="Pricing">
-      <small>Proposed pricing</small>
+      <small>Pricing</small>
       <h2>Plans for every stage</h2>
       <p>
-        Features and prices are provisional. Billing is inactive. Choosing a
-        plan records your interest only.
+        Choose a plan to register. Business owners can pay with Razorpay from
+        the Subscription page once checkout is enabled.
       </p>
       <div className="my-6 flex justify-center gap-4">
         {["Monthly", "Yearly"].map((n, i) => (
@@ -148,6 +148,14 @@ export function Pricing() {
               >
                 <a href={"/register?plan=" + name}>Choose {name}</a>
               </Button>
+              {name !== "Free" && (
+                <a
+                  className="block mt-3 text-center underline"
+                  href={"/dashboard/subscription?plan=" + name}
+                >
+                  Already registered? Pay with Razorpay
+                </a>
+              )}
             </article>
           );
         })}

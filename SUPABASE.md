@@ -1,33 +1,41 @@
-# OgSeller setup
+# OgSeller authentication
 
-The configured project is https://jwdvsltgeadhrmdxiiig.supabase.co. Check migration history before running SQL. Skip step 1 if the workspace migration is already installed. Apply only pending migrations in supabase/migrations in filename order through 202612210007_recovery.sql in an isolated test project. The current app expects all seven. Use supabase/templates for the email bodies and configure custom SMTP for reliable delivery. Migration 005 supplies the required suspension check. An unavailable access check blocks sign-in except for the verified original local workspace schema described below.
+## Production
 
-1. In SQL Editor, run the complete contents of [202612200001_workspace.sql](supabase/migrations/202612200001_workspace.sql) once as the project database owner. The migration expects Supabase auth.users, auth.uid(), anon and authenticated. Keep seller_private outside the exposed schemas. Ensure the Data API exposes public.
-2. In Authentication, enable Email and Confirm email. Set Site URL to http://localhost:3000. In the Confirm signup and Reset Password email templates, include the numeric code using the exact markup below. This UI expects email codes, not link callbacks.
+The application origin is https://ogseller-6vdd.vercel.app. The deployed login page tested before this patch directed Google users to a different host, ogseller.vercel.app. The browser must start and finish on the same origin for the HTTP-only PKCE cookies to reach the callback. Vercel production uses the canonical origin in lib/site.ts even if an old alias remains in SITE_URL. Correct the environment as well.
 
-   Confirm signup
+| Vercel Production variable | Value |
+| --- | --- |
+| NEXT_PUBLIC_SUPABASE_URL | https://jwdvsltgeadhrmdxiiig.supabase.co |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | The matching project publishable key from Supabase API Keys |
+| SITE_URL | https://ogseller-6vdd.vercel.app |
+| GOOGLE_LOGIN | true |
+| AUTH_OTP_LENGTH | Match the provider's digit count. Blank accepts 6?10 digits |
+| AUTH_RESEND_SECONDS | Match the minimum resend interval in seconds. Default 60 |
 
-   ```html
-   <p>Enter this code at {{ .SiteURL }}/verify-email to confirm your OgSeller account.</p>
-   <strong>{{ .Token }}</strong>
-   ```
+Set public values before building. Keep system environment variables including VERCEL_ENV enabled. Apply changes in a separately authorized deployment. Keep secrets and local environment files out of source control. The optional Google hook below needs additional settings.
 
-   Reset Password
+Compare the hosted migration history with supabase/migrations. Test pending migrations in order on a staging copy first. The [access migration](supabase/migrations/202612230010_auth_access.sql) needs the workspace and import job schemas through 007. It checks email confirmation, bans and suspension inside the database. Migration 008 adds an optional Google signup hook. Migration 009 is separate Razorpay work. Never reapply an installed migration or expose seller_private through the Data API.
 
-   ```html
-   <p>Enter this code at {{ .SiteURL }}/reset-password to set a new password.</p>
-   <strong>{{ .Token }}</strong>
-   ```
+### Supabase and Google
 
-3. Edit .env.local beside package.json. Only copy .env.example if .env.local does not exist. Fill NEXT_PUBLIC_SUPABASE_URL with the project API URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY with the sb_publishable_ key from Settings → API Keys. Leave SITE_URL=http://localhost:3000 without a trailing slash. Never put a service role key, OAuth secret or database password in these fields.
-4. Optional Google login requires Google as an enabled Supabase provider. Configure Google's authorised redirect URI with the callback shown by Supabase, set the client ID and secret in the provider console, allow http://localhost:3000/auth/callback in Supabase Redirect URLs, and set GOOGLE_LOGIN=true in .env.local. Use localhost consistently for the OAuth cookie.
-5. Restart npm run dev. For production, set the public values before npm run build. Use your HTTPS domain for SITE_URL and update both providers' allowed redirects. Configure SMTP and test delivery using a designated test mailbox. NEXT_PUBLIC_CONTACT_EMAIL and NEXT_PUBLIC_SOCIAL_URL are optional public footer fields.
+1. Under Authentication enable signup, Email and Confirm email. Set Site URL to https://ogseller-6vdd.vercel.app and allow the exact redirect https://ogseller-6vdd.vercel.app/auth/callback.
+2. Enable Google in Supabase. Store the Google web client ID and secret in that provider configuration. In Google Cloud authorize https://jwdvsltgeadhrmdxiiig.supabase.co/auth/v1/callback as the redirect URI. Use the application origin for any authorized JavaScript origin.
+3. For local development set SITE_URL=http://localhost:3000 in .env.local, open that same host and use a development project with http://localhost:3000/auth/callback allowed. Keep production settings separate.
+4. In Authentication email templates, paste [confirmation.html](supabase/templates/confirmation.html) into Confirm signup and [recovery.html](supabase/templates/recovery.html) into Reset password. Suggested subjects are ?Verify your OgSeller email? and ?Reset your OgSeller password?. Both use {{ .Token }}. The form expects digits. Supabase verifies signup with type email and reset with type recovery. Resends use signup or resetPasswordForEmail respectively.
+5. Record the configured email OTP length, expiration and rate limits. A suggested starting point is eight digits, ten minutes and a 60-second resend interval if supported. Supabase enforces expiration and throttling. The browser countdown is a convenience. Never log codes, credentials, session cookies or full callback URLs.
 
-## Google sign-in
+### SMTP and delivery investigation
 
-In Google Cloud, authorize https://jwdvsltgeadhrmdxiiig.supabase.co/auth/v1/callback for the web client. In Supabase Authentication → Providers → Google, enable Google and enter the client ID and secret. In Authentication → URL Configuration use http://localhost:3000 as Site URL and allow http://localhost:3000/auth/callback. Keep the same browser origin throughout sign-in. The server creates the PKCE verifier and uses HTTP-only cookies. Google sessions persist until logout or session expiry. The callback checks the verified identity, access_enabled, mobile and workspace membership before releasing a login session. Sign up with Google issues an onboarding session for an incomplete user. No profile is created during OAuth login. No Google metadata grants permissions.
+Enable custom SMTP in Supabase Authentication for production. Enter the provider's SMTP hostname, port and encryption mode (typically 587 with STARTTLS or 465 with TLS), SMTP username and SMTP password. Set the sender name to OgSeller and choose a verified sender mailbox. Publish the provider's SPF and DKIM records and check DMARC alignment. Store SMTP credentials only in Supabase. Check the provider's sandbox restrictions, quotas and suppression list, and review Supabase Auth rate limits. The built-in service restricts recipients and is unsuitable for general customer signups.
 
-Run the development server and open /login or /register. Select a Google account. Verify new accounts land on /onboarding and returning accounts with a complete workspace reach /dashboard. Check profile photo, email and business name, then refresh, log out, revisit /dashboard and sign in again. Confirm the profile and membership are unchanged.
+Use a designated test mailbox. Correlate the UTC time of a single fresh registration with the Auth signup log, the SMTP message ID, delivery or bounce event and mailbox receipt. Check spam and filters. Repeat after the cooldown for resend and separately for recovery. An accepted API request alone does not demonstrate inbox delivery. Duplicate registrations can return an obfuscated user without sending mail. The app keeps that response neutral. Verify the newest code, try a wrong and expired code, then test login and logout. Keep provider event data private.
+
+See [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [email templates](https://supabase.com/docs/guides/auth/auth-email-templates), [signup](https://supabase.com/docs/reference/javascript/auth-signup) and [OTP verification](https://supabase.com/docs/reference/javascript/auth-verifyotp).
+
+## Local tests
+
+Run npm run lint, npm run typecheck, npm run test:db and npm run build. Run node tests/email-auth.mjs with port 3217 free and Edge installed for a local simulated email flow. With the app running on localhost:3000, run npx playwright test tests/access.spec.ts tests/oauth.spec.ts tests/oauth-flow.spec.ts. The local test fixtures cannot establish live inbox delivery or provider acceptance.
 
 ## Test with a configured project
 
@@ -40,9 +48,9 @@ Reference documentation: [Supabase SSR](https://supabase.com/docs/guides/auth/se
 
 ## Strict Google registration
 
-Use localhost for both the browser and SITE_URL. Start the server in an environment that can reach the project over HTTPS. An exchange status of zero indicates a transport failure. Review only the sanitized stage, status and error identifier. Never copy callback URLs or authentication cookies into support tickets.
+Use the same origin for the browser and SITE_URL. Start the server in an environment that can reach the project over HTTPS. An exchange status of zero indicates a transport failure. Review only the sanitized stage, status and error identifier. Never copy callback URLs or authentication cookies into support tickets.
 
-The login path discards sessions for incomplete accounts. Supabase can provision an Auth identity before it sends the browser to the callback. To prevent creation without a prior signup request, review migration 008 in staging and configure the Supabase Before User Created hook to call public.check_google_signup. Coordinate enabling GOOGLE_SIGNUP_HOOK=true and the server-only SUPABASE_SECRET_KEY with hook activation. Never use a public variable for that secret. The registration form asks for the Google email in this mode. The server authorizes that address for ten minutes. The hook consumes the single-use authorization when creating the identity. This guard is per address, not per browser. It does not grant any workspace permissions. If there is already a hook, integrate its existing checks before enabling this one.
+Google login without an OgSeller profile returns to registration. Google signup creates a profile after verified identity checks. Existing incomplete profiles resume onboarding. Dashboard access requires completed membership or an authorized administrator. Supabase can provision an Auth identity before it sends the browser to the callback. To prevent creation without a prior signup request, review migration 008 in staging and configure the Supabase Before User Created hook to call public.check_google_signup. Coordinate enabling GOOGLE_SIGNUP_HOOK=true and the server-only SUPABASE_SECRET_KEY with hook activation. Never use a public variable for that secret. The registration form asks for the Google email in this mode. The server authorizes that address for ten minutes. The hook consumes the single-use authorization when creating the identity. This guard is per address, not per browser. It does not grant any workspace permissions. If there is already a hook, integrate its existing checks before enabling this one.
 
 Production requires the access RPC and suspended field from migration 005. Compare hosted migration history against the SQL files before applying pending changes. Do not rerun existing migrations. Test with separate registered, unregistered and suspended accounts.
 

@@ -1,3 +1,4 @@
+import { razorEnabled } from "../../../lib/razorpay";
 import Thread from "../../thread";
 import { notFound } from "next/navigation";
 import { account } from "../../../lib/server";
@@ -30,7 +31,7 @@ export default async function Admin({
   if (tab && !pages.includes(tab)) notFound();
   const result = (await searchParams).result;
   const sources: Record<string, string> = {
-    payments: "sandbox_orders",
+    payments: razorEnabled ? "razorpay_orders" : "sandbox_orders",
     support: "tickets",
     "audit-logs": "audit_logs",
   };
@@ -48,14 +49,16 @@ export default async function Admin({
   );
   const counts = !tab
     ? await Promise.all(
-        ["businesses", "subscriptions", "tickets", "sandbox_orders"].map(
-          async (t) => ({
-            name: t,
-            count: (
-              await db.from(t).select("*", { head: true, count: "exact" })
-            ).count,
-          }),
-        ),
+        [
+          "businesses",
+          "subscriptions",
+          "tickets",
+          razorEnabled ? "razorpay_orders" : "sandbox_orders",
+        ].map(async (t) => ({
+          name: t,
+          count: (await db.from(t).select("*", { head: true, count: "exact" }))
+            .count,
+        })),
       )
     : [];
   return (
@@ -90,8 +93,8 @@ export default async function Admin({
       </div>
       {tab === "settings" ? (
         <div className="panel">
-          Sandbox only · Contact and provider configuration are managed through
-          the deployment environment.
+          Contact and provider configuration are managed through the deployment
+          environment.
         </div>
       ) : (
         tab && (

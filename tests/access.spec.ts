@@ -71,5 +71,5 @@ test("plan selection routes to signup without payment", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Yearly" }).click();
   await page.getByText("Choose Annual").click();
-  await expect(page.getByText(/Plan interest/)).toBeVisible();
+  await expect(page.getByText(/Selected plan: Annual/)).toBeVisible();
 });

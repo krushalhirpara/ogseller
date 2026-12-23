@@ -440,3 +440,71 @@ progress {
     display: block !important;
   }
 }
+
+.pitch .logo,
+.dark .entryRight .logo {
+  color: #fff;
+}
+.pitch .logo span,
+.dark .entryRight .logo span {
+  color: #9ecaff;
+}
+.pitch .logo img,
+.dark .entryRight .logo img {
+  background: white;
+  border-radius: 9px;
+  padding: 3px;
+}
+.entryRight .fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.entryRight [role="alert"],
+.entryRight .authInfo,
+.authSuccess {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.entryRight [role="alert"] {
+  color: #a31b30;
+  background: #fff0f2;
+}
+.entryRight .authInfo {
+  color: #16499a;
+  background: #edf5ff;
+}
+.authSuccess {
+  color: #086141;
+  background: #e1faed;
+}
+.entryRight .fields input.otpCode {
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 650;
+  letter-spacing: 0.27em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.otpCode::placeholder {
+  letter-spacing: 0.08em;
+  font-size: 16px;
+}
+.resendCode {
+  color: var(--blue);
+  min-height: 44px;
+  font-weight: 600;
+}
+.resendCode:disabled {
+  color: var(--muted);
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .entryRight .fields input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+  .entryRight .between {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

@@ -1,4 +1,6 @@
 "use server";
+import { siteOrigin } from "./site";
+import { razorEnabled, createOrder, confirmOrder, signed } from "./razorpay";
 import { account } from "./server";
 import { enabled, verifyPayment, billingDb, gateway } from "./cashfree";
 import { redirect } from "next/navigation";
@@ -65,8 +67,8 @@ export async function ticket(b: string, f: FormData) {
 }
 export async function checkout(b: string, f: FormData) {
   const { db, user } = await account(false);
-  if (!enabled || !z.uuid().safeParse(b).success)
-    return { error: "Sandbox unavailable." };
+  if ((!enabled && !razorEnabled) || !z.uuid().safeParse(b).success)
+    return { error: "Checkout unavailable." };
   const { data: member } = await db
     .from("business_members")
     .select("role")
@@ -74,10 +76,25 @@ export async function checkout(b: string, f: FormData) {
     .eq("business_id", b)
     .single();
   if (member?.role !== "owner")
-    return { error: "Only owners can start sandbox payments." };
+    return { error: "Only owners can start payments." };
   try {
     if (f.get("check")) {
       const id = String(f.get("check"));
+      if (razorEnabled) {
+        if (
+          f.has("payment") &&
+          !signed(
+            id + "|" + String(f.get("payment")),
+            String(f.get("signature")),
+          )
+        )
+          return { error: "Invalid payment signature." };
+        return (await confirmOrder(id, b))
+          ? { paid: true }
+          : {
+              error: "Payment not confirmed yet. Verify again before retrying.",
+            };
+      }
       const { data } = await db
         .from("sandbox_orders")
         .select("id")
@@ -98,7 +115,7 @@ export async function checkout(b: string, f: FormData) {
       .select("mobile")
       .eq("id", user.id)
       .single();
-    if (!plan?.rupees || !profile?.mobile)
+    if (!plan?.rupees || (!razorEnabled && !profile?.mobile))
       return {
         error: "Choose a paid plan and add your mobile number to Profile.",
       };
@@ -118,6 +135,8 @@ export async function checkout(b: string, f: FormData) {
         (BigInt(amount) * BigInt(100 - data.discount) + 50n) / 100n,
       );
     }
+    if (razorEnabled)
+      return { razor: await createOrder(b, plan.name, plan.days, amount) };
     const id = crypto.randomUUID();
     const { error } = await billingDb().from("sandbox_orders").insert({
       id,
@@ -133,19 +152,16 @@ export async function checkout(b: string, f: FormData) {
       order_amount: amount,
       customer_details: {
         customer_id: user.id,
-        customer_phone: profile.mobile,
+        customer_phone: profile?.mobile,
       },
       order_meta: {
-        return_url:
-          (process.env.SITE_URL || "http://localhost:3000") +
-          "/dashboard/subscription?business=" +
-          b,
+        return_url: siteOrigin() + "/dashboard/subscription?business=" + b,
       },
     });
     return { session: String(order.payment_session_id || "") };
   } catch {
     return {
-      error: "Sandbox unavailable. Check order history before retrying.",
+      error: "Checkout unavailable. Check order history before retrying.",
     };
   }
 }

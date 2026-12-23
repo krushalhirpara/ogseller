@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { account } from "../../lib/server";
 import { Logo, Theme } from "../shared";
 import Editor from "../editor";
@@ -27,6 +28,11 @@ export default async function Page({
         </form>
       </div>
       <h2>Set up your business</h2>
+      {(await cookies()).get("og-verified")?.value === "yes" && (
+        <p className="authSuccess" role="status">
+          Email verified. Finish setting up your business.
+        </p>
+      )}
       {q.failed && (
         <p role="alert">
           Could not prepare your profile. Check the details and database setup.

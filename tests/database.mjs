@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 const db = new PGlite();
 const ids = [1, 2, 3].map((n) => "00000000-0000-4000-8000-00000000000" + n);
 await db.exec(`create role service_role;create role anon; create role authenticated; create schema auth;
-create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz,banned_until timestamptz,raw_app_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.uid',true)::uuid $$;
 grant usage on schema auth to authenticated;
-insert into auth.users values ('${ids[0]}',now()),('${ids[1]}',now()),('${ids[2]}',null);`);
+insert into auth.users(id,email_confirmed_at) values ('${ids[0]}',now()),('${ids[1]}',now()),('${ids[2]}',null);`);
 await db.exec(
   readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"),
 );
@@ -57,6 +57,12 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync("supabase/migrations/202612230009_razorpay.sql", "utf8"),
+);
+await db.exec(
+  readFileSync("supabase/migrations/202612230010_auth_access.sql", "utf8"),
+);
 const preflight = "select begin_google_signup('demo@example.invalid')";
 const hook =
   'select check_google_signup(\'{"user":{"email":"Demo@example.invalid","app_metadata":{"provider":"google"}}}\') as result';
@@ -81,6 +87,11 @@ const create = async (channel = "Amazon") =>
     )
   )[0].id;
 await as(2);
+assert.equal((await rows("select access_enabled() as ok"))[0].ok, false);
+await assert.rejects(
+  rows("insert into profiles(id,full_name) values (auth.uid(),'Unverified')"),
+  /row-level security/,
+);
 await assert.rejects(create(), /Verification/);
 await as(0);
 const initProfile = async (name) =>
@@ -319,6 +330,31 @@ const paid = async (amount) =>
 assert.equal(await paid(198), false);
 assert.equal(await paid(199), true);
 assert.equal(await paid(199), false);
+await db.exec(
+  "reset role;insert into razorpay_orders(id,business_id,plan,rupees,days) values('order_test','" +
+    a +
+    "','Starter',199,30);set role service_role",
+);
+const confirm = async (amount) =>
+  (await rows("select confirm_razorpay('order_test'," + amount + ") as ok"))[0]
+    .ok;
+assert.equal(await confirm(198), false);
+assert.equal(await confirm(199), true);
+await as(0);
+await assert.rejects(confirm(199), /permission/);
+const expiry = async () =>
+  (
+    await rows(
+      "select expires_at::text as expiry from subscriptions where business_id='" +
+        a +
+        "'",
+    )
+  )[0].expiry;
+const beforeRepeat = await expiry();
+await db.exec("reset role;set role service_role");
+assert.equal(await confirm(199), true);
+await as(0);
+assert.equal(await expiry(), beforeRepeat);
 await as(0);
 assert.equal((await rows("select plan from subscriptions"))[0].plan, "Starter");
 await assert.rejects(

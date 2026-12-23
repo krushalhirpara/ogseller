@@ -41,7 +41,7 @@ export const pages: Record<string, [string, string, string]> = {
   ],
   pricing: [
     "Plans and pricing",
-    "Compare the proposed packages on the homepage. Sandbox payments do not buy a live service.",
+    "Compare plans on the homepage. Business owners can purchase a plan under Subscription when checkout is enabled.",
     "A batch is one confirmed sheet or manual entry. Reversed batches count toward monthly import quotas.",
   ],
   faq: [
@@ -81,7 +81,7 @@ export const pages: Record<string, [string, string, string]> = {
   ],
   refunds: [
     "Refund policy",
-    "Live billing is disabled. Sandbox transactions and plan selections do not create paid purchases.",
+    "Selecting a plan does not charge you. A purchase requires payment at checkout.",
     "A refund policy for live purchases must be approved before launch.",
   ],
   cookies: [

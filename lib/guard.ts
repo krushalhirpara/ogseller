@@ -1,6 +1,6 @@
+import { siteOrigin } from "./site";
+import { callbackUrl } from "./oauth";
 export function originOK(req: Request) {
-  return (
-    req.headers.get("origin") ===
-    new URL(process.env.SITE_URL || "http://localhost:3000").origin
-  );
+  const site = callbackUrl(siteOrigin());
+  return !!site && req.headers.get("origin") === site.origin;
 }

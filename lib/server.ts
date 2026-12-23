@@ -37,7 +37,7 @@ export async function account(readonly = true, onboarding = false) {
   if (!onboarding) {
     const state = await registration(db, user.id);
     if (state === "error") redirect("/login?schema=1");
-    if (state === "incomplete") redirect("/onboarding");
+    if (state === "new" || state === "incomplete") redirect("/onboarding");
   }
   return { db, user, legacy: access === "workspace-v1" };
 }
@@ -56,7 +56,8 @@ export async function registration(
     return "error";
   }
   if (profile.data?.is_super_admin) return "admin";
-  if (!profile.data?.mobile) return "incomplete";
+  if (!profile.data) return "new";
+  if (!profile.data.mobile) return "incomplete";
   const memberships = await db
     .from("business_members")
     .select(
@@ -98,6 +99,7 @@ export async function workspaceAccess(
   if (
     enabled.error.code === "PGRST202" &&
     enabled.status === 404 &&
+    process.env.VERCEL_ENV !== "production" &&
     process.env.SITE_URL === "http://localhost:3000"
   ) {
     const [suspension, brand, base] = await Promise.all([

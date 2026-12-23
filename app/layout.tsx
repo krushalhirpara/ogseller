@@ -1,11 +1,12 @@
-﻿import "./style.css";
+import { siteOrigin } from "../lib/site";
+import "./style.css";
 import "./phase2.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 
 export const metadata = {
   applicationName: "OgSeller",
-  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteOrigin()),
   openGraph: {
     siteName: "OgSeller",
     title: "OgSeller | Your Sales. Your Profits. Your Control.",

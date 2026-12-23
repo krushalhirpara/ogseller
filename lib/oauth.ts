@@ -1,7 +1,13 @@
+import { productionSite } from "./site";
 import type { User } from "@supabase/supabase-js";
 export function callbackUrl(site: string | undefined) {
   try {
-    const base = new URL(site || "http://localhost:3000");
+    if (
+      !site ||
+      (process.env.VERCEL_ENV === "production" && site !== productionSite)
+    )
+      return null;
+    const base = new URL(site);
     if (
       base.username ||
       base.password ||

@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { pendingEmail, otpLength } from "../../lib/email-flow";
 import { notFound } from "next/navigation";
 import { Logo, Theme } from "../shared";
 import { configured, google } from "../../lib/config";
@@ -87,6 +89,14 @@ export default async function Page({
   }
   if (!Object.hasOwn(titles, screen)) notFound();
   const q = await searchParams;
+  const pending =
+    screen === "verify-email" || screen === "reset-password"
+      ? await pendingEmail(screen === "reset-password")
+      : null;
+  const resetDone =
+    screen === "login" &&
+    q.reset === "1" &&
+    (await cookies()).get("og-reset")?.value === "done";
   return (
     <main className="entry">
       <div className="pitch">
@@ -145,8 +155,15 @@ export default async function Page({
             existing email and password to resume.
           </p>
         )}
-        {q.reset && <p>Password updated. Sign in again.</p>}
+        {resetDone && (
+          <p className="authSuccess" role="status">
+            Password updated. Sign in again.
+          </p>
+        )}
         <AuthForm
+          initialEmail={pending?.email || ""}
+          remaining={pending?.remaining || 0}
+          digits={otpLength}
           mode={screen === "register" && q.incomplete ? "resume" : screen}
           configured={configured}
           plan={

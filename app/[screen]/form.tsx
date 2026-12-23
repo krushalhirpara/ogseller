@@ -1,14 +1,20 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect, useRef } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { authenticate } from "../../lib/auth";
 import { Button } from "../../components/ui/button";
 export default function AuthForm({
   mode,
+  initialEmail,
+  remaining,
+  digits,
   configured,
   plan,
 }: {
   mode: string;
+  initialEmail: string;
+  remaining: number;
+  digits: number;
   configured: boolean;
   plan: string;
 }) {
@@ -21,7 +27,33 @@ export default function AuthForm({
     register = mode === "register",
     verify = mode === "verify-email",
     reset = mode === "reset-password";
-  const [values, save] = useState<Record<string, string>>({});
+  const [values, save] = useState<Record<string, string>>({
+    email: initialEmail,
+  });
+  const [editing, edit] = useState(!initialEmail);
+  const [seconds, setSeconds] = useState(remaining);
+  const [code, setCode] = useState("");
+  const tokenRef = useRef<HTMLInputElement>(null);
+  const info = message.startsWith("info:");
+  useEffect(() => {
+    if (!verify && !reset) return;
+    const until = Date.now() + remaining * 1000;
+    const tick = () =>
+      setSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+    tick();
+    if (!remaining) return;
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [remaining, verify, reset, initialEmail]);
+  useEffect(() => {
+    if ((verify || reset) && !editing && !busy) tokenRef.current?.focus();
+  }, [editing, verify, reset, busy]);
+  useEffect(() => {
+    if (initialEmail && info) {
+      edit(false);
+      setCode("");
+    }
+  }, [initialEmail, info]);
   function input(name: string, title: string, type = "text") {
     return (
       <label>
@@ -32,14 +64,23 @@ export default function AuthForm({
           required
           value={values[name] || ""}
           onChange={(e) => save({ ...values, [name]: e.target.value })}
-          maxLength={name === "mobile" ? 10 : 120}
+          autoComplete={
+            name === "email"
+              ? "email"
+              : name === "mobile"
+                ? "tel"
+                : name === "business"
+                  ? "organization"
+                  : "name"
+          }
+          maxLength={name === "mobile" ? 10 : name === "email" ? 254 : 120}
           pattern={name === "mobile" ? "[6-9][0-9]{9}" : undefined}
         />
       </label>
     );
   }
   return (
-    <form action={action} className="fields">
+    <form action={action} className="fields" aria-busy={busy}>
       {!configured && (
         <p className="notice">
           Account access requires your Supabase URL and a publishable key
@@ -48,7 +89,7 @@ export default function AuthForm({
       )}
       {register && plan && (
         <p>
-          Plan interest · {plan} · Billing inactive
+          Selected plan: {plan}. Registration is free.
           <input name="plan" type="hidden" value={plan} />
         </p>
       )}
@@ -60,19 +101,52 @@ export default function AuthForm({
         </>
       )}
       {(verify || reset) && (
-        <p>
-          Enter the code sent to your email. Check spam if it hasn’t arrived.
-        </p>
+        <div className="authInfo">
+          {initialEmail && !editing ? (
+            <>
+              <p>
+                If eligible, look for the latest{" "}
+                {reset ? "password reset" : "verification"} code at{" "}
+                <strong>{initialEmail}</strong>. Check spam too.
+              </p>
+              <button
+                type="button"
+                className="underline mt-2"
+                onClick={() => {
+                  edit(true);
+                  setCode("");
+                }}
+              >
+                Change email
+              </button>
+              <input type="hidden" name="email" value={initialEmail} />
+            </>
+          ) : (
+            <p>
+              Enter the address you used to{" "}
+              {reset ? "request a password reset" : "register"}. Use the latest
+              code from your inbox.
+            </p>
+          )}
+        </div>
       )}
-      {input("email", "Email address", "email")}
+      {(!(verify || reset) || editing) &&
+        input("email", "Email address", "email")}
       {(verify || reset) && (
         <label>
-          Email code
+          Email code{digits ? " (" + digits + " digits)" : ""}
           <input
+            ref={tokenRef}
+            className="otpCode"
             name="token"
             autoComplete="one-time-code"
             inputMode="numeric"
-            pattern="[0-9]{6,10}"
+            value={code}
+            placeholder={digits ? "?".repeat(digits) : "Enter code"}
+            onChange={(e) =>
+              setCode(e.target.value.replace(/\D/g, "").slice(0, digits || 10))
+            }
+            pattern={digits ? "[0-9]{" + digits + "}" : "[0-9]{6,10}"}
             required
           />
         </label>
@@ -133,7 +207,14 @@ export default function AuthForm({
           </a>
         </label>
       )}
-      {message && <p role="alert">{message}</p>}
+      {message &&
+        (info ? (
+          <p role="status" className="authInfo">
+            {message.slice(5)}
+          </p>
+        ) : (
+          <p role="alert">{message}</p>
+        ))}
       <Button disabled={busy || !configured}>
         {busy
           ? "Please wait…"
@@ -149,15 +230,25 @@ export default function AuthForm({
                   ? "Update password"
                   : "Send reset code"}
       </Button>
-      {verify && (
+      {(verify || reset) && (
         <button
           name="resend"
           value="yes"
           formNoValidate
-          disabled={busy || !configured}
+          className="resendCode"
+          disabled={
+            busy ||
+            !configured ||
+            (seconds > 0 && values.email === initialEmail)
+          }
         >
-          Resend code
+          {seconds > 0 && values.email === initialEmail
+            ? "Resend in " + seconds + "s"
+            : "Resend code"}
         </button>
+      )}
+      {verify && editing && (
+        <a href="/register">Register with a different email</a>
       )}
       {login ? (
         <div className="between">
@@ -167,7 +258,6 @@ export default function AuthForm({
       ) : (
         <a href="/login">Back to login</a>
       )}
-      {reset && <a href="/forgot-password">Request another code</a>}
     </form>
   );
 }

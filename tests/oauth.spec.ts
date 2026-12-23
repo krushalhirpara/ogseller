@@ -1,3 +1,4 @@
+import { siteOrigin } from "../lib/site";
 import { test, expect } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { callbackUrl, trustedAuthorization } from "../lib/oauth";
@@ -103,4 +104,21 @@ test("double submission starts one Google flow with a matching HTTP-only cookie"
           !c.secure,
       ),
   ).toBe(true);
+});
+
+test("Production callback ignores stale site aliases and localhost", () => {
+  const previous = process.env;
+  try {
+    process.env = {
+      ...previous,
+      VERCEL_ENV: "production",
+      SITE_URL: "https://ogseller.vercel.app",
+    };
+    expect(callbackUrl(siteOrigin())?.href).toBe(
+      "https://ogseller-6vdd.vercel.app/auth/callback",
+    );
+    expect(callbackUrl("http://localhost:3000")).toBeNull();
+  } finally {
+    process.env = previous;
+  }
 });

@@ -1,8 +1,9 @@
+import { siteOrigin } from "../../../lib/site";
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { configured, google, key, options, url } from "../../../lib/config";
-import { callbackUrl } from "../../../lib/oauth";
+import { callbackUrl, googleProfile } from "../../../lib/oauth";
 import { registration, workspaceAccess } from "../../../lib/server";
 
 const used = new Map<string, number>();
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
   const code = q.get("code");
   if (!code || code.length > 2048 || q.getAll("code").length !== 1)
     return fail("missing");
-  const site = callbackUrl(process.env.SITE_URL);
+  const site = callbackUrl(siteOrigin());
   if (!configured || !google || !site || req.headers.get("host") !== site.host)
     return fail("setup");
   const flow = /^(login|register)\.([a-f0-9]{32})$/i.exec(
@@ -118,7 +119,11 @@ export async function GET(req: NextRequest) {
       user.id !== exchange.data.user.id ||
       !user.identities?.some(
         (i) =>
-          i.provider === "google" && i.identity_data?.email_verified !== false,
+          i.provider === "google" &&
+          i.identity_data?.email_verified === true &&
+          (!i.identity_data.email ||
+            String(i.identity_data.email).toLowerCase() ===
+              user.email?.toLowerCase()),
       )
     ) {
       log("identity", error);
@@ -132,8 +137,17 @@ export async function GET(req: NextRequest) {
       log("profile");
       return deny(fail("profile"));
     }
-    if (state === "incomplete" && intent === "login")
+    if (state === "new" && intent === "login")
       return deny(response("/register?oauthError=registration"));
+    if (state === "new") {
+      const { error } = await db
+        .from("profiles")
+        .upsert(
+          { id: user.id, full_name: googleProfile(user).name },
+          { ignoreDuplicates: true },
+        );
+      if (error) return deny(fail("profile"));
+    }
     success.headers.set(
       "Location",
       state === "admin"

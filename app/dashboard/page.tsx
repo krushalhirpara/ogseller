@@ -93,7 +93,12 @@ export default async function Page({
             <a href="/dashboard/settings/business">Business settings</a>
           </section>
         ) : ["subscription", "support"].includes(tab) ? (
-          <Services business={id} tab={tab} result={q.result} />
+          <Services
+            selectedPlan={q.plan}
+            business={id}
+            tab={tab}
+            result={q.result}
+          />
         ) : null
       }
       tab={tab}
