@@ -52,6 +52,12 @@ export default async function Page({
             <h2>{heading}</h2>
             <p className="text-lg">{intro}</p>
             <p>{body}</p>
+            {screen === "privacy" && (
+              <a href="/razorpay-privacy">Razorpay Privacy Policy</a>
+            )}
+            {screen === "terms" && (
+              <a href="/razorpay-terms">Razorpay Terms of Service</a>
+            )}
             {["privacy", "terms", "refunds", "cookies", "disclaimer"].includes(
               screen,
             ) && (

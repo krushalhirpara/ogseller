@@ -199,6 +199,8 @@ export function Footer() {
         <strong>Legal</strong>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
+        <a href="/razorpay-privacy">Razorpay Privacy Policy</a>
+        <a href="/razorpay-terms">Razorpay Terms of Service</a>
         <a href="/refunds">Refunds</a>
         <a href="/cookies">Cookies</a>
         <a href="/disclaimer">Disclaimer</a>
