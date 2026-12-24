@@ -118,8 +118,8 @@ export default function Editor({
         {(wizard || mode === "marketplaces") && (
           <div hidden={wizard && step !== 1}>
             <p>
-              Choose at least one marketplace for report uploads. You can add
-              more from your dashboard.
+              Choose your reporting channels. Connect seller accounts separately
+              on the dashboard.
             </p>
             <div className="pair">
               {channels.map((n) => (

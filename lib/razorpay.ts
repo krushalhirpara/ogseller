@@ -1,4 +1,5 @@
 import "server-only";
+import { packFor } from "./recharge";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { url } from "./config";
@@ -6,7 +7,11 @@ import { url } from "./config";
 const key = process.env.RAZORPAY_KEY_ID || "",
   secret = process.env.RAZORPAY_KEY_SECRET || "",
   dbKey = process.env.SUPABASE_SECRET_KEY || "";
-export const razorEnabled = !!(key.startsWith("rzp_live_") && secret && dbKey);
+export const razorEnabled = !!(
+  key.startsWith("rzp_live_") &&
+  secret &&
+  dbKey.startsWith("sb_secret_")
+);
 function admin() {
   if (!razorEnabled) throw Error("Billing disabled");
   return createClient(url, dbKey, {
@@ -18,6 +23,7 @@ async function gateway(path: string, body?: object) {
   const response = await fetch("https://api.razorpay.com/v1/orders" + path, {
     method: body ? "POST" : "GET",
     cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(12000),
     headers: {
       Authorization:
@@ -29,13 +35,12 @@ async function gateway(path: string, body?: object) {
   if (!response.ok) throw Error("Gateway unavailable");
   return response.json();
 }
-export async function createOrder(
-  business_id: string,
-  plan: string,
-  days: number,
-  rupees: number,
-) {
-  const amount = rupees * 100;
+export const rechargeEnabled =
+  razorEnabled && !!process.env.RAZORPAY_WEBHOOK_SECRET;
+export async function createOrder(business_id: string, packId: string) {
+  const pack = packFor(packId);
+  if (!pack || !rechargeEnabled) throw Error("Invalid recharge");
+  const amount = pack.total * 100;
   if (!Number.isSafeInteger(amount) || amount < 100)
     throw Error("Invalid price");
   const order = await gateway("", {
@@ -50,15 +55,22 @@ export async function createOrder(
   )
     throw Error("Invalid order");
   const { error } = await admin()
-    .from("razorpay_orders")
-    .insert({ id: order.id, business_id, plan, days, rupees });
+    .from("credit_recharges")
+    .insert({
+      id: order.id,
+      business_id,
+      base: pack.base,
+      credits: pack.credits,
+      rupees: pack.total,
+    });
   if (error) throw Error("Order unavailable");
   return {
     key,
     amount,
     order_id: order.id as string,
     currency: "INR",
-    description: plan + " · " + days + " days",
+    description:
+      pack.credits.toLocaleString("en-IN") + " order credits including GST",
   };
 }
 export function signed(raw: string, signature: string, webhook = false) {
@@ -72,11 +84,16 @@ export function signed(raw: string, signature: string, webhook = false) {
 export async function confirmOrder(id: string, business?: string) {
   if (!/^order_[a-zA-Z0-9]+$/.test(id)) return false;
   const db = admin();
-  const { data, error } = await db
-    .from("razorpay_orders")
+  const current = await db
+    .from("credit_recharges")
     .select("*")
     .eq("id", id)
     .maybeSingle();
+  if (current.error && current.error.code !== "PGRST205")
+    throw Error("Lookup failed");
+  const { data, error } = current.data
+    ? current
+    : await db.from("razorpay_orders").select("*").eq("id", id).maybeSingle();
   if (error) throw Error("Lookup failed");
   if (!data || (business && data.business_id !== business)) return false;
   if (data.paid_at) return true;
@@ -90,10 +107,13 @@ export async function confirmOrder(id: string, business?: string) {
     o.amount_due !== 0
   )
     return false;
-  const result = await db.rpc("confirm_razorpay", {
-    payment: id,
-    paid_inr: data.rupees,
-  });
+  const result = await db.rpc(
+    current.data ? "confirm_recharge" : "confirm_razorpay",
+    {
+      payment: id,
+      paid_inr: data.rupees,
+    },
+  );
   if (result.error) throw Error("Activation failed");
   return result.data === true;
 }

@@ -1,6 +1,7 @@
 "use client";
 import { Presets } from "./trends";
 import Recovery from "./recovery";
+import MarketplaceSetup from "./marketplace-setup";
 import Operations from "./operations";
 import { modules } from "../../lib/modules";
 import { useState, useActionState } from "react";
@@ -24,6 +25,8 @@ import { settings, type Workspace } from "../../lib/workspace";
 import { logout } from "../../lib/auth";
 import { save, switchBusiness } from "../../lib/save";
 export default function WorkspaceView({
+  connect,
+  connectionFailed,
   uploadMarket,
   services,
   w,
@@ -31,6 +34,8 @@ export default function WorkspaceView({
   saved,
   logoutError,
 }: {
+  connect: string;
+  connectionFailed: boolean;
   uploadMarket: string;
   services: React.ReactNode;
   w: Workspace;
@@ -62,6 +67,52 @@ export default function WorkspaceView({
     open(panel === n ? "" : n);
     search("");
   }
+  if (
+    tab === "dashboard" &&
+    connect &&
+    !w.legacy &&
+    ["owner", "manager"].includes(w.role)
+  )
+    return (
+      <div style={{ background: "var(--bg)", minHeight: "100vh" }}>
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-slate-400/20"
+          style={{ background: "var(--card)" }}
+        >
+          <Logo />
+          <div className="flex items-center gap-3 text-sm font-semibold">
+            <span style={{ color: "#169266" }}>&#10003; Sign up</span>
+            <span>2 &middot; Connect channel</span>
+            <a href={path("subscription")}>3 &middot; Recharge</a>
+          </div>
+          <div className="flex gap-5">
+            <a href={path("support")}>Support</a>
+            <form action={logout}>
+              <button>Log out</button>
+            </form>
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto px-4 py-10">
+          <h1 style={{ fontSize: 28, fontWeight: 700 }}>
+            Connect your seller account
+          </h1>
+          <p className="mb-6">
+            Add accounts one at a time to {w.business.name}.
+          </p>
+          {connectionFailed && (
+            <p role="alert" className="notice">
+              Authorization failed. Check your account label and permissions,
+              then retry.
+            </p>
+          )}
+          <MarketplaceSetup w={w} initial={connect} key={id} />
+          <div className="flex justify-between">
+            <a href={path("dashboard")}>Go to dashboard</a>
+            <a href={path("subscription")}>Recharge &rarr;</a>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className={"shell real " + (menu ? "toggled" : "")}>
       {!w.legacy && w.role !== "viewer" && <Recovery business={id} />}
@@ -249,6 +300,12 @@ export default function WorkspaceView({
           )}
         </div>
         <div className="content">
+          {connectionFailed && (
+            <p role="alert">
+              Could not connect your seller account. Restart authorization from
+              this dashboard.
+            </p>
+          )}
           {saved && (
             <p role="status" className="notice">
               Changes saved
@@ -264,17 +321,21 @@ export default function WorkspaceView({
                   <small>Welcome, {w.full_name}</small>
                   <h2>{modules[tab] || w.business.name}</h2>
                   <p>
-                    {w.role.replace("_", " ")} · {w.markets.length} marketplaces
+                    {w.role.replace("_", " ")} · {w.markets.length} report
+                    channels
                   </p>
                 </div>
-                <button
-                  className="upload"
-                  onClick={() => location.assign(path("upload"))}
-                >
-                  <UploadCloud />
-                  Upload Reports
-                </button>
+                {tab !== "dashboard" && (
+                  <button
+                    className="upload"
+                    onClick={() => location.assign(path("upload"))}
+                  >
+                    <UploadCloud />
+                    Upload Reports
+                  </button>
+                )}
               </div>
+              {tab === "dashboard" && !w.legacy && <MarketplaceSetup w={w} />}
               <div className="heading flex gap-2 flex-wrap">
                 <Presets
                   set={(a, b) => {

@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Logo } from "./shared";
-import { Button } from "../components/ui/button";
+import { PackPicker } from "./packs";
 import { channels } from "../lib/workspace";
 const tools = [
   "Profit margin calculator",
@@ -81,85 +81,13 @@ export function Navigation({
     </nav>
   );
 }
-const monthly = [
-  ["Free", "₹0", "Business profile", "Marketplace setup"],
-  ["Starter", "₹199", "Everything in Free", "Order reports"],
-  ["Growth", "₹499", "Everything in Starter", "Profit analytics"],
-  ["Professional", "₹999", "Everything in Growth", "Multi-business reporting"],
-];
 export function Pricing() {
-  const [prices, update] = useState<Record<string, number>>({});
-  useEffect(() => {
-    fetch("/api/pricing")
-      .then((r) => r.json())
-      .then((plans: { name: string; rupees: number }[]) =>
-        update(Object.fromEntries(plans.map((p) => [p.name, p.rupees]))),
-      )
-      .catch(() => {});
-  }, []);
-  const [year, set] = useState(false);
   return (
     <section id="Pricing">
-      <small>Pricing</small>
-      <h2>Plans for every stage</h2>
-      <p>
-        Choose a plan to register. Business owners can pay with Razorpay from
-        the Subscription page once checkout is enabled.
-      </p>
-      <div className="my-6 flex justify-center gap-4">
-        {["Monthly", "Yearly"].map((n, i) => (
-          <Button
-            className="px-5 h-10"
-            key={n}
-            variant={year === !!i ? "primary" : "outline"}
-            onClick={() => set(!!i)}
-          >
-            {n}
-          </Button>
-        ))}
-      </div>
-      <div className="tiles">
-        {(year
-          ? [
-              monthly[0],
-              ["Annual", "₹4,999", "Growth features", "Annual access"],
-            ]
-          : monthly
-        ).map(([name, price, ...features]) => {
-          const best = name === "Growth" || name === "Annual";
-          return (
-            <article key={name} className={"box plan " + (best ? "best" : "")}>
-              <strong>{name}</strong>
-              {best && <em>Recommended</em>}
-              <h3>
-                {prices[name] !== undefined
-                  ? String.fromCharCode(8377) +
-                    prices[name].toLocaleString("en-IN")
-                  : price}
-                {name === "Free" ? "" : year ? "/year" : "/month"}
-              </h3>
-              {features.map((t) => (
-                <p key={t}>✓ {t}</p>
-              ))}
-              <Button
-                variant={best ? "primary" : "outline"}
-                asChild
-                className="w-full h-11 mt-5"
-              >
-                <a href={"/register?plan=" + name}>Choose {name}</a>
-              </Button>
-              {name !== "Free" && (
-                <a
-                  className="block mt-3 text-center underline"
-                  href={"/dashboard/subscription?plan=" + name}
-                >
-                  Already registered? Pay with Razorpay
-                </a>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      <small>PREPAID PRICING</small>
+      <h2>Pay per order</h2>
+      <p>Recharge when you need more credits. No monthly fee or expiry.</p>
+      <PackPicker />
     </section>
   );
 }

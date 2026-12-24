@@ -1,4 +1,6 @@
 "use client";
+import { PackPicker } from "../packs";
+import { money, packFor } from "../../lib/recharge";
 import Script from "next/script";
 import { useState } from "react";
 import { checkout } from "../../lib/platform";
@@ -27,17 +29,18 @@ declare global {
 }
 export default function Checkout({
   business,
-  razor,
+
   initial,
-  plans,
+
   ids,
 }: {
   business: string;
-  razor: boolean;
+
   initial: string;
-  plans: string[];
+
   ids: string[];
 }) {
+  const [pack, pick] = useState(packFor(initial) || packFor("5000")!);
   const [message, set] = useState(""),
     [busy, work] = useState(false);
   return (
@@ -46,8 +49,7 @@ export default function Checkout({
       action={async (f) => {
         work(true);
         try {
-          if (!(razor ? window.Razorpay : window.Cashfree) && !f.get("check"))
-            throw Error();
+          if (!window.Razorpay && !f.get("check")) throw Error();
           const r = await checkout(business, f);
           if (r.paid) location.reload();
           else if (r.razor && window.Razorpay) {
@@ -74,12 +76,7 @@ export default function Checkout({
             const verified = await checkout(business, result);
             if (verified.paid) location.reload();
             else set(verified.error || "Refresh to verify your order.");
-          } else if (r.session && window.Cashfree)
-            await window.Cashfree({ mode: "sandbox" }).checkout({
-              paymentSessionId: r.session,
-              redirectTarget: "_self",
-            });
-          else set(r.error || "Unable to start checkout");
+          } else set(r.error || "Unable to start checkout");
         } catch {
           set("Checkout unavailable. Refresh and check the payment history.");
         } finally {
@@ -87,30 +84,17 @@ export default function Checkout({
         }
       }}
     >
-      <Script
-        src={
-          razor
-            ? "https://checkout.razorpay.com/v1/checkout.js"
-            : "https://sdk.cashfree.com/js/v3/cashfree.js"
-        }
-      />
-      <label>
-        {razor ? "Choose plan" : "Sandbox plan"}
-        <select
-          name="plan"
-          defaultValue={plans.includes(initial) ? initial : plans[0]}
-        >
-          {plans.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Coupon
-        <input name="coupon" />
-      </label>
-      <button disabled={busy} className="notice">
-        {razor ? "Pay with Razorpay" : "Start sandbox checkout"}
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" />
+      <PackPicker selected={pack.id} pick={pick} />
+      <input name="plan" type="hidden" value={pack.id} />
+      <button
+        disabled={busy}
+        className="upload"
+        style={{ justifyContent: "center" }}
+      >
+        {busy
+          ? "Checking payment..."
+          : "Pay " + money(pack.total) + " with Razorpay"}
       </button>
       {ids.map((id) => (
         <button key={id} disabled={busy} name="check" value={id}>

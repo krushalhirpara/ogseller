@@ -14,7 +14,7 @@ export const modules: Record<string, string> = {
   purchases: "Purchases",
   suppliers: "Suppliers",
   reports: "Export center",
-  subscription: "Subscription",
+  subscription: "Recharge",
   support: "Support",
 };
 export type Batch = {

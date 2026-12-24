@@ -105,7 +105,34 @@ await db.exec("reset role");
 await db.exec(
   readFileSync("supabase/migrations/202612240011_ajio.sql", "utf8"),
 );
+await db.exec(
+  readFileSync("supabase/migrations/202612240012_connections.sql", "utf8"),
+);
+await db.exec(
+  readFileSync("supabase/migrations/202612240013_multi_accounts.sql", "utf8"),
+);
+await db.exec("set role service_role");
+await db.exec(
+  "insert into seller_connections values ('" + a + "','amazon','fixture')",
+);
+await db.exec(
+  "insert into seller_connections(business_id,provider,credential,label) values ('" +
+    a +
+    "','amazon','fixture2','Second')",
+);
+assert.equal((await rows("select id from seller_connections")).length, 2);
+await assert.rejects(
+  rows(
+    "insert into seller_connections(business_id,provider,credential,label) values ('" +
+      a +
+      "','amazon','fixture3','second')",
+  ),
+  /unique/,
+);
+await db.exec("reset role");
 await as(0);
+await assert.rejects(rows("select * from seller_connections"), /permission/);
+await assert.rejects(rows("delete from seller_connections"), /permission/);
 await rows(
   "select set_markets('" +
     a +
@@ -119,7 +146,10 @@ await db.exec("begin");
 await rows(
   `select post_report('${a}','AJIO','Order',repeat('b',64),'ajio.csv','{}','[{"reference":"A1","date":"2026-05-01"}]')`,
 );
-assert.equal((await rows("select marketplace from report_batches"))[0].marketplace, "AJIO");
+assert.equal(
+  (await rows("select marketplace from report_batches"))[0].marketplace,
+  "AJIO",
+);
 await db.exec("rollback");
 await rows("select set_markets('" + a + "',array['Amazon'])");
 await initProfile("Again");
@@ -416,5 +446,60 @@ await db.exec("reset role; set role anon");
 await assert.rejects(rows("select * from businesses"), /permission/);
 console.log(
   "PostgreSQL migration, onboarding, rollback, persistence, RLS and role checks passed",
+);
+
+await db.exec("reset role");
+await db.exec(
+  readFileSync("supabase/migrations/202612240014_credits.sql", "utf8"),
+);
+await as(0);
+await assert.rejects(
+  rows("select confirm_recharge('order_demo',1180)"),
+  /permission/,
+);
+await db.exec("reset role;set role service_role");
+await rows(
+  "insert into credit_recharges(id,business_id,base,rupees,credits) values ('order_demo','" +
+    a +
+    "',1000,1180,667)",
+);
+for (const amount of [1000, 1180, 1180]) {
+  assert.equal(
+    (
+      await rows("select confirm_recharge('order_demo'," + amount + ") as ok")
+    )[0].ok,
+    amount === 1180,
+  );
+}
+await as(0);
+const balance = async () =>
+  Number(
+    (
+      await rows(
+        "select balance from credit_wallets where business_id='" + a + "'",
+      )
+    )[0].balance,
+  );
+assert.equal(await balance(), 667);
+const paidBatch = await rows(
+  batchSql.replace("repeat('a'", "repeat('e'").replace('"01"', '"charge1"'),
+);
+assert.equal(await balance(), 666);
+await rows(
+  batchSql
+    .replace("repeat('a'", "repeat('f'")
+    .replace('"01"', '"charge2","status":"Cancelled"'),
+);
+assert.equal(await balance(), 666);
+await rows("select reverse_report('" + a + "','" + paidBatch[0].id + "')");
+assert.equal(await balance(), 667);
+await db.exec("reset role;update credit_wallets set balance=0");
+await as(0);
+await assert.rejects(
+  rows(batchSql.replace("repeat('a'", "repeat('9'").replace('"01"', '"empty"')),
+  /Insufficient order credits/,
+);
+console.log(
+  "Recharge, duplicate confirmation, debit, cancellation, reversal and insufficient credits passed",
 );
 await db.close();

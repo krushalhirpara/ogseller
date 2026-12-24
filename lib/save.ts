@@ -100,7 +100,7 @@ export async function save(
       .eq("id", user.id)
       .is("mobile", null);
     if (contact.error) return failure;
-    const { error } = await db.rpc(
+    const { data: created, error } = await db.rpc(
       legacy ? "create_workspace" : "create_seller_workspace",
       {
         info,
@@ -110,7 +110,11 @@ export async function save(
       },
     );
     if (error) return failure;
-    redirect("/dashboard");
+    redirect(
+      legacy
+        ? "/dashboard"
+        : "/dashboard?connect=flipkart&business=" + encodeURIComponent(created),
+    );
   }
   if (mode === "security") {
     const password = String(f.get("password"));

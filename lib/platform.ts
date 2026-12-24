@@ -105,6 +105,8 @@ export async function checkout(b: string, f: FormData) {
         ? { paid: true }
         : { error: "Payment is not yet confirmed." };
     }
+    if (razorEnabled)
+      return { razor: await createOrder(b, String(f.get("plan"))) };
     const { data: plan } = await db
       .from("plans")
       .select("*")
@@ -135,8 +137,7 @@ export async function checkout(b: string, f: FormData) {
         (BigInt(amount) * BigInt(100 - data.discount) + 50n) / 100n,
       );
     }
-    if (razorEnabled)
-      return { razor: await createOrder(b, plan.name, plan.days, amount) };
+
     const id = crypto.randomUUID();
     const { error } = await billingDb().from("sandbox_orders").insert({
       id,

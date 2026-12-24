@@ -41,7 +41,7 @@ export const pages: Record<string, [string, string, string]> = {
   ],
   pricing: [
     "Plans and pricing",
-    "Compare plans on the homepage. Business owners can purchase a plan under Subscription when checkout is enabled.",
+    "Compare prepaid credits at /plan. Owners can add credits in Dashboard > Recharge.",
     "A batch is one confirmed sheet or manual entry. Reversed batches count toward monthly import quotas.",
   ],
   faq: [

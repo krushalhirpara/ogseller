@@ -103,6 +103,8 @@ export default async function Page({
         ) : null
       }
       tab={tab}
+      connect={typeof q.connect === "string" ? q.connect : ""}
+      connectionFailed={q.connection === "failed"}
       saved={q.saved === "1"}
       logoutError={!!q.logoutError}
       w={{

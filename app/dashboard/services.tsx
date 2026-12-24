@@ -1,8 +1,8 @@
 import Thread from "../thread";
 import { account } from "../../lib/server";
-import { razorEnabled } from "../../lib/razorpay";
-import { enabled } from "../../lib/cashfree";
-import { ticket, cancelPlan } from "../../lib/platform";
+import { rechargeEnabled } from "../../lib/razorpay";
+import { PackPicker } from "../packs";
+import { ticket } from "../../lib/platform";
 import Checkout from "./checkout";
 import { DataTable } from "../table";
 export default async function Services({
@@ -70,71 +70,65 @@ export default async function Services({
       </div>
     );
   }
-  const [plans, subscription, orders] = await Promise.all([
-    db.from("plans").select("*").order("rupees"),
+
+  const [wallet, orders] = await Promise.all([
     db
-      .from("subscriptions")
-      .select("*")
+      .from("credit_wallets")
+      .select("balance")
       .eq("business_id", business)
       .maybeSingle(),
     db
-      .from(razorEnabled ? "razorpay_orders" : "sandbox_orders")
-      .select("*")
+      .from("credit_recharges")
+      .select("id,base,credits,rupees,paid_at,created_at")
       .eq("business_id", business)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
-  if (plans.error || subscription.error || orders.error)
-    return (
-      <p>Apply the platform migration to enable subscription management.</p>
-    );
-  const sub = subscription.data;
+  const owner = member.role === "owner";
+  const available = owner && rechargeEnabled && !wallet.error && !orders.error;
   return (
     <div className="panel fields">
       <h3>
-        {sub && Date.parse(sub.expires_at) > Date.now()
-          ? sub.plan + " through " + sub.expires_at.slice(0, 10)
-          : "Free"}
+        {wallet.error
+          ? "Balance unavailable"
+          : Number(wallet.data?.balance || 0).toLocaleString("en-IN") +
+            " credits available"}
       </h3>
       <p>
-        {razorEnabled
-          ? "One-time payments via Razorpay. No automatic renewal."
-          : "Live checkout unavailable."}{" "}
-        Import quotas count all batches including reversals.
+        Prepaid credits never expire. Your first recharge replaces the monthly
+        import limit with per-order billing.
       </p>
-      <DataTable
-        rows={plans.data.map((p) => ({
-          plan: p.name,
-          price: "₹" + p.rupees,
-          days: String(p.days),
-          imports: String(p.imports ?? "Unlimited"),
-        }))}
-      />
-      {(razorEnabled || enabled) && member.role === "owner" ? (
+      {available ? (
         <Checkout
-          razor={razorEnabled}
-          initial={selectedPlan || String(user.user_metadata?.plan || "")}
+          key={business}
           business={business}
-          plans={plans.data.filter((p) => p.rupees > 0).map((p) => p.name)}
-          ids={orders.data.filter((p) => !p.paid_at).map((p) => p.id)}
+          initial={selectedPlan || ""}
+          ids={orders.data?.filter((o) => !o.paid_at).map((o) => o.id) || []}
         />
       ) : (
-        <p>Checkout requires an owner account and payment configuration.</p>
+        <>
+          <PackPicker preview />
+          <p role="status">
+            {!owner
+              ? "Only the business owner can recharge."
+              : "Checkout unavailable. Check billing migration and server configuration."}
+          </p>
+        </>
       )}
-      {sub &&
-        Date.parse(sub.expires_at) > Date.now() &&
-        member.role === "owner" && (
-          <form action={cancelPlan.bind(null, business)}>
-            <label>
-              <input type="checkbox" name="confirm" required /> Return to Free
-              immediately
-            </label>
-            <button className="notice">
-              End {sub.trial ? "trial" : "plan"}
-            </button>
-          </form>
-        )}
-      <h3>{razorEnabled ? "Razorpay" : "Sandbox"} payment history</h3>
-      <DataTable rows={orders.data} />
+      {owner && orders.data && (
+        <>
+          <h3>Razorpay recharge history</h3>
+          <DataTable
+            rows={orders.data.map((o) => ({
+              order: o.id,
+              credits: o.credits,
+              totalINR: o.rupees,
+              status: o.paid_at ? "Paid" : "Pending",
+              date: o.created_at.slice(0, 10),
+            }))}
+          />
+        </>
+      )}
     </div>
   );
 }

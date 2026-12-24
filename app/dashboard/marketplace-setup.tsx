@@ -1,106 +1,332 @@
-﻿import { ArrowUpRight, Store } from "lucide-react";
-import { channels, type Workspace } from "../../lib/workspace";
-import type { Batch } from "../../lib/modules";
-
-const portals: Record<string, [string, string]> = {
-  Meesho: ["https://supplier.meesho.com/", "#ad1766"],
-  Myntra: ["https://partners.myntrainfo.com/", "#c32e49"],
-  Amazon: ["https://sellercentral.amazon.in/", "#24354a"],
-  Flipkart: ["https://seller.flipkart.com/", "#1758ca"],
-  AJIO: ["https://seller.ajio.com/ajiocommerce/", "#336462"],
+﻿"use client";
+import { useCallback, useState, useEffect, useRef } from "react";
+import { Store, Link2, Check } from "lucide-react";
+import type { Workspace } from "../../lib/workspace";
+type Result = {
+  status:
+    "checking" | "setup" | "ready" | "connected" | "retry" | "unavailable";
+  rows?: { id: string; status: string }[];
 };
-
+type Seller = { id: string; label: string };
+function Connection({
+  name,
+  business,
+  seller,
+  removed,
+}: {
+  name: string;
+  business: string;
+  seller: Seller;
+  removed: () => void;
+}) {
+  const [data, set] = useState<Result>({ status: "checking" });
+  const [busy, wait] = useState(false);
+  const pending = useRef(false);
+  const base = "/api/" + name.toLowerCase() + "/";
+  const run = useCallback(
+    async (action: string) => {
+      if (pending.current) return;
+      pending.current = true;
+      wait(true);
+      try {
+        const r = await fetch(
+          base +
+            action +
+            "?business=" +
+            encodeURIComponent(business) +
+            "&id=" +
+            seller.id,
+          { method: "POST", redirect: "error", cache: "no-store" },
+        );
+        if (!r.ok) throw Error();
+        const result = await r.json();
+        if (action === "disconnect" && result.status === "ready") removed();
+        else set(result);
+      } catch {
+        set({ status: "unavailable" });
+      } finally {
+        wait(false);
+        pending.current = false;
+      }
+    },
+    [base, business, seller.id, removed],
+  );
+  useEffect(() => {
+    void run("refresh");
+    const timer = setInterval(() => {
+      if (!document.hidden) void run("refresh");
+    }, 300000);
+    return () => clearInterval(timer);
+  }, [run]);
+  const linked = data.status === "connected" || data.status === "retry";
+  return (
+    <div className="rounded-xl p-4 border border-slate-400/30">
+      <div className="flex items-center gap-2">
+        <Store size={18} />
+        <strong>
+          {name} India ? {seller.label}
+        </strong>
+      </div>
+      <p className="my-3 text-sm" role="status">
+        {
+          {
+            checking: "Checking connection…",
+            setup:
+              "Not configured. The OgSeller administrator must enable API access.",
+            ready:
+              "Authorize your seller account to view " +
+              (name === "Amazon" ? "orders." : "shipments."),
+            connected: "Connected · Updates every 5 minutes while visible",
+            retry:
+              "Account linked. Data unavailable. Check API permissions or reconnect.",
+            unavailable: "Connection unavailable. Check setup or retry.",
+          }[data.status]
+        }
+      </p>
+      {(linked || data.status === "unavailable") && (
+        <button
+          disabled={busy}
+          className="mr-4 underline"
+          onClick={() => run("refresh")}
+        >
+          {busy ? "Refreshing…" : "Refresh"}
+        </button>
+      )}
+      {linked && (
+        <button
+          disabled={busy}
+          className="underline"
+          onClick={() => {
+            if (
+              confirm(
+                "Remove " +
+                  seller.label +
+                  " from " +
+                  name +
+                  " from this business? Revoke the app in your seller account separately.",
+              )
+            )
+              void run("disconnect");
+          }}
+        >
+          Disconnect
+        </button>
+      )}
+      {data.rows && (
+        <div className="mt-4 max-h-64 overflow-auto">
+          <strong>
+            {name === "Amazon"
+              ? "Orders · last 7 days"
+              : "Pre-dispatch shipments"}{" "}
+            · first page
+          </strong>
+          {!data.rows.length && <p>No records returned.</p>}
+          {data.rows.map((row) => (
+            <div
+              className="flex flex-wrap justify-between gap-2 py-2 text-sm"
+              key={row.id}
+            >
+              <span>{row.id}</span>
+              <span>{row.status}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+type Listing = { status: string; accounts?: Seller[] };
+const options = [
+  ["Meesho", "Supplier panel", "#95145e"],
+  ["Flipkart", "Seller Hub", "#1859ce"],
+  ["Amazon", "Seller Central", "#233342"],
+  ["AJIO", "Seller portal", "#285569"],
+  ["Myntra", "Partner portal", "#bb305a"],
+];
+function Platform({
+  name,
+  business,
+  selected,
+}: {
+  name: string;
+  business: string;
+  selected: boolean;
+}) {
+  const base = "/api/" + name.toLowerCase() + "/";
+  const query = "?business=" + encodeURIComponent(business);
+  const [list, set] = useState<Listing>({ status: "checking" });
+  const reload = useCallback(async () => {
+    try {
+      const res = await fetch(base + "list" + query, {
+        method: "POST",
+        redirect: "error",
+        cache: "no-store",
+      });
+      if (!res.ok) throw Error();
+      set(await res.json());
+    } catch {
+      set({ status: "unavailable" });
+    }
+  }, [base, query]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  return (
+    <>
+      {selected && (
+        <div className="my-5">
+          {list.status === "ready" ? (
+            <form method="post" action={base + "start" + query}>
+              <label className="block font-semibold">
+                Account name
+                <input
+                  className="mt-2 w-full rounded-xl border border-slate-400/40 p-3"
+                  name="label"
+                  required
+                  maxLength={50}
+                  pattern=".*\S.*"
+                  placeholder="Example: Surat store"
+                />
+              </label>
+              <p className="my-4 text-sm">
+                Choose a unique name for this store. Sign in on {name} and
+                approve access to return here.
+              </p>
+              <button
+                className="w-full rounded-xl p-4 font-semibold text-white"
+                style={{ background: "#192537" }}
+              >
+                Connect {name}
+              </button>
+            </form>
+          ) : (
+            <div
+              className="rounded-xl p-4"
+              style={{ background: "var(--bg)" }}
+              role="status"
+            >
+              {list.status === "checking"
+                ? "Checking connection…"
+                : list.status === "setup"
+                  ? name +
+                    " India needs API activation by the OgSeller administrator."
+                  : "Unable to check " +
+                    name +
+                    " connections. Check API and database settings."}
+              {list.status === "unavailable" && (
+                <button onClick={reload} className="ml-3 underline">
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {list.accounts?.map((seller) => (
+        <div className="mt-4" key={seller.id}>
+          <Connection
+            business={business}
+            name={name}
+            seller={seller}
+            removed={reload}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
 export default function MarketplaceSetup({
   w,
-  batches,
+  initial = "",
 }: {
   w: Workspace;
-  batches: Batch[];
+  initial?: string;
 }) {
-  const active = batches.filter((x) => !x.rolled_back_at);
-  const manage = ["owner", "manager", "super_admin"].includes(w.role);
-  const business = encodeURIComponent(w.business.id);
+  const [selected, choose] = useState(
+    options.find(([n]) => n.toLowerCase() === initial)?.[0] || "Flipkart",
+  );
+  const manage = ["owner", "manager"].includes(w.role);
+  const b = encodeURIComponent(w.business.id);
+  if (!manage)
+    return <p>Connections are managed by the business owner or manager.</p>;
   return (
-    <details className="panel mb-5" open={!active.length}>
-      <summary className="cursor-pointer text-lg font-semibold">
-        Set up your marketplaces
-      </summary>
-      <p className="mt-2 mb-5">
-        Manual import · Open your seller portal and download an orders report.
-        Upload the CSV or Excel file here, match the columns and confirm. Repeat
-        for new reports. Automatic sync is off.
-      </p>
-      <div
-        className="grid gap-3"
-        style={{
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 195px),1fr))",
-        }}
-      >
-        {channels.map((name) => {
-          const [url, color] = portals[name];
-          const enabled = w.markets.includes(name);
-          const last = active.find((x) => x.marketplace === name);
-          const query =
-            "?business=" + business + "&market=" + encodeURIComponent(name);
-          return (
-            <section
-              key={name}
-              className="rounded-2xl border border-slate-400/30 p-4 flex flex-col gap-3"
-            >
-              <strong className="flex items-center gap-2">
-                <span
-                  className="rounded-xl p-2 text-white"
-                  style={{ backgroundColor: color }}
-                >
-                  <Store size={18} />
-                </span>
-                {name}
-              </strong>
-              <span className="text-sm opacity-80">
-                {!enabled
-                  ? "Not selected"
-                  : last
-                    ? "Last import · " + last.created_at.slice(0, 10)
-                    : "Ready for first upload"}
-              </span>
-              <a
-                className="inline-flex items-center gap-1 text-sm mt-auto"
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Seller portal <ArrowUpRight size={15} />
-              </a>
-              {enabled || manage ? (
-                <a
-                  className="block rounded-lg text-center font-semibold py-2 text-sm"
-                  style={{
-                    backgroundColor: enabled ? "#215cd8" : "#e5edff",
-                    color: enabled ? "white" : "#1648ac",
-                  }}
-                  href={
-                    (enabled
-                      ? "/dashboard/upload"
-                      : "/dashboard/settings/marketplaces") + query
-                  }
-                >
-                  {enabled ? "Upload report" : "Add " + name}
-                </a>
-              ) : (
-                <span>Ask a manager to add this marketplace.</span>
-              )}
-            </section>
-          );
-        })}
-      </div>
-      {manage && (
-        <a
-          className="inline-block mt-4 underline"
-          href={"/dashboard/settings/marketplaces?business=" + business}
+    <div
+      className="panel mb-5"
+      id="connections"
+      style={{ padding: 0, overflow: "hidden" }}
+    >
+      <div className="flex items-center gap-4 p-6 border-b border-slate-400/20">
+        <span
+          className="rounded-xl p-3"
+          style={{ background: "#e9f4ff", color: "#175fbe" }}
         >
-          Manage marketplaces
-        </a>
-      )}
-    </details>
+          <Link2 />
+        </span>
+        <div>
+          <h3 style={{ fontSize: 20, fontWeight: 650 }}>Where do you sell?</h3>
+          <p>
+            View Amazon orders and Flipkart shipments here. Activity is
+            read-only and separate from accounting totals.
+          </p>
+        </div>
+      </div>
+      <div className="p-6">
+        {initial ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {options.map(([name, label, color]) => (
+                <button
+                  key={name}
+                  onClick={() => choose(name)}
+                  aria-pressed={selected === name}
+                  className="flex items-center gap-3 text-left rounded-xl p-4"
+                  style={{
+                    border:
+                      selected === name
+                        ? "2px solid var(--ink)"
+                        : "2px solid #94a3b844",
+                    background: selected === name ? "var(--bg)" : "transparent",
+                  }}
+                >
+                  <span
+                    className="rounded-xl text-white grid place-items-center text-xl font-bold"
+                    style={{ width: 42, height: 42, background: color }}
+                  >
+                    {name[0]}
+                  </span>
+                  <span className="flex-1">
+                    <strong>{name}</strong>
+                    <span className="block text-sm opacity-75">{label}</span>
+                  </span>
+                  {name === selected && <Check size={18} />}
+                </button>
+              ))}
+            </div>
+            {!["Amazon", "Flipkart"].includes(selected) && (
+              <p className="my-4" role="status">
+                {selected} requires a partner integration. Direct sign-in is
+                currently unavailable.{" "}
+                <a href={"/dashboard/support?business=" + b}>Contact support</a>
+              </p>
+            )}
+          </>
+        ) : (
+          <a
+            className="underline"
+            href={"/dashboard?connect=flipkart&business=" + b}
+          >
+            Connect a seller account
+          </a>
+        )}
+        {["Amazon", "Flipkart"].map((name) => (
+          <Platform
+            key={name + b}
+            name={name}
+            selected={!!initial && selected === name}
+            business={w.business.id}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
