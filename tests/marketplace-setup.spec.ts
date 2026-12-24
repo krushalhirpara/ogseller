@@ -22,13 +22,20 @@ const c = {
   redirect: "https://example.com/api/amazon/callback",
 };
 test("dashboard separates API connections from manual reporting", () => {
-  const render = (role: string) =>
+  const render = (role: string, initial = "flipkart") =>
     renderToStaticMarkup(
       createElement(MarketplaceSetup, {
-        initial: "flipkart",
+        initial,
         w: { role, business: { id: "shop" } } as Workspace,
       }),
     );
+  expect(render("owner", "")).toMatch(
+    /<button[^>]*type="submit".*Connect a seller account<\/button>/,
+  );
+  expect(render("owner", "")).toContain('name="business" value="shop"');
+  expect(render("owner")).toContain("Flipkart account details");
+  expect(render("owner", "amazon")).toContain("Amazon account details");
+  expect(render("owner", "meesho")).toContain("Contact support about Meesho");
   expect(render("owner")).toContain("Seller Central");
   expect(render("owner")).toContain("Seller Hub");
   expect(render("owner")).not.toContain("Upload report");

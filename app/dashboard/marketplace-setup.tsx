@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useCallback, useState, useEffect, useRef } from "react";
-import { Store, Link2, Check } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { Store, Link2, Check, Plus, ArrowRight } from "lucide-react";
 import type { Workspace } from "../../lib/workspace";
 type Result = {
   status:
@@ -174,52 +175,82 @@ function Platform({
   return (
     <>
       {selected && (
-        <div className="my-5">
-          {list.status === "ready" ? (
-            <form method="post" action={base + "start" + query}>
-              <label className="block font-semibold">
-                Account name
-                <input
-                  className="mt-2 w-full rounded-xl border border-slate-400/40 p-3"
-                  name="label"
-                  required
-                  maxLength={50}
-                  pattern=".*\S.*"
-                  placeholder="Example: Surat store"
-                />
-              </label>
-              <p className="my-4 text-sm">
-                Choose a unique name for this store. Sign in on {name} and
-                approve access to return here.
-              </p>
-              <button
-                className="w-full rounded-xl p-4 font-semibold text-white"
-                style={{ background: "#192537" }}
-              >
+        <div className="mt-6 border-t border-slate-400/25 pt-5">
+          <h4 className="text-lg font-semibold">{name} account details</h4>
+          <p className="mt-1 text-sm">
+            Read-only access to{" "}
+            {name === "Amazon"
+              ? "Amazon India orders from the last 7 days"
+              : "Flipkart India pre-dispatch shipments"}
+            .
+          </p>
+          <form className="mt-4" method="post" action={base + "start" + query}>
+            <label className="block font-semibold">
+              Account name
+              <input
+                className="mt-2 w-full rounded-xl border border-slate-400/40 p-3"
+                name="label"
+                required
+                maxLength={50}
+                pattern=".*\S.*"
+                placeholder="Example: Surat store"
+                disabled={list.status !== "ready"}
+              />
+            </label>
+            <ol className="my-4 list-decimal pl-5 text-sm space-y-2">
+              <li>Give this store a unique name in OgSeller.</li>
+              <li>
+                Choose Connect {name} and sign in to{" "}
+                {name === "Amazon"
+                  ? "Amazon Seller Central"
+                  : "Flipkart Seller Hub"}{" "}
+                with your seller account.
+              </li>
+              <li>
+                Check the store and approve access. You will return here to see
+                the linked account.
+              </li>
+            </ol>
+            <p className="mb-4 text-sm">
+              Enter your password and OTP only on {name}.
+            </p>
+            {list.status === "ready" ? (
+              <Button type="submit" className="w-full py-3">
                 Connect {name}
-              </button>
-            </form>
-          ) : (
-            <div
-              className="rounded-xl p-4"
-              style={{ background: "var(--bg)" }}
-              role="status"
-            >
-              {list.status === "checking"
-                ? "Checking connection…"
-                : list.status === "setup"
-                  ? name +
-                    " India needs API activation by the OgSeller administrator."
-                  : "Unable to check " +
-                    name +
-                    " connections. Check API and database settings."}
-              {list.status === "unavailable" && (
-                <button onClick={reload} className="ml-3 underline">
-                  Retry
-                </button>
-              )}
-            </div>
-          )}
+                <ArrowRight size={18} />
+              </Button>
+            ) : (
+              <div
+                role="status"
+                className="rounded-xl p-4 text-sm"
+                style={{ background: "var(--bg)" }}
+              >
+                {list.status === "checking"
+                  ? "Checking connection?"
+                  : list.status === "setup"
+                    ? name +
+                      " access is awaiting activation by OgSeller. You can connect after activation."
+                    : "Unable to check " + name + " connections."}
+                {list.status === "unavailable" && (
+                  <button
+                    type="button"
+                    onClick={reload}
+                    className="ml-3 underline"
+                  >
+                    Retry
+                  </button>
+                )}
+                {list.status !== "checking" && (
+                  <a
+                    className="block mt-2 underline"
+                    href={"/dashboard/support" + query + "&channel=" + name}
+                  >
+                    Contact support about {name}
+                  </a>
+                )}
+              </div>
+            )}
+          </form>
         </div>
       )}
       {list.accounts?.map((seller) => (
@@ -303,20 +334,37 @@ export default function MarketplaceSetup({
               ))}
             </div>
             {!["Amazon", "Flipkart"].includes(selected) && (
-              <p className="my-4" role="status">
-                {selected} requires a partner integration. Direct sign-in is
-                currently unavailable.{" "}
-                <a href={"/dashboard/support?business=" + b}>Contact support</a>
-              </p>
+              <div
+                className="mt-6 rounded-xl p-4"
+                style={{ background: "var(--bg)" }}
+                role="status"
+              >
+                <h4 className="font-semibold">{selected} account details</h4>
+                <p>
+                  Direct sign-in is unavailable until OgSeller has partner
+                  access. Contact support with your store name and marketplace.
+                  Keep passwords and OTPs private.
+                </p>
+                <a
+                  className="underline"
+                  href={
+                    "/dashboard/support?business=" + b + "&channel=" + selected
+                  }
+                >
+                  Contact support about {selected}
+                </a>
+              </div>
             )}
           </>
         ) : (
-          <a
-            className="underline"
-            href={"/dashboard?connect=flipkart&business=" + b}
-          >
-            Connect a seller account
-          </a>
+          <form method="get" action="/dashboard">
+            <input type="hidden" name="connect" value="flipkart" />
+            <input type="hidden" name="business" value={w.business.id} />
+            <Button type="submit" className="px-5 py-3 w-full sm:w-auto">
+              <Plus size={19} aria-hidden="true" />
+              Connect a seller account
+            </Button>
+          </form>
         )}
         {["Amazon", "Flipkart"].map((name) => (
           <Platform

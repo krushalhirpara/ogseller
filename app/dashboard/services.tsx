@@ -1,3 +1,4 @@
+import { channels } from "../../lib/workspace";
 import Thread from "../thread";
 import { account } from "../../lib/server";
 import { rechargeEnabled } from "../../lib/razorpay";
@@ -9,11 +10,13 @@ export default async function Services({
   business,
   tab,
   result,
+  channel,
   selectedPlan,
 }: {
   business: string;
   tab: string;
   result: string;
+  channel?: string;
   selectedPlan?: string;
 }) {
   const { db, user } = await account();
@@ -52,7 +55,18 @@ export default async function Services({
           </label>
           <label>
             Message · Leave out credentials
-            <input name="message" required maxLength={2000} />
+            <input
+              name="message"
+              defaultValue={
+                channel && channels.includes(channel)
+                  ? "Please help me connect my " +
+                    channel +
+                    " seller account. Store name: "
+                  : ""
+              }
+              required
+              maxLength={2000}
+            />
           </label>
           <button className="notice">Send ticket</button>
           {result && (

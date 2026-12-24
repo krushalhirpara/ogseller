@@ -96,6 +96,7 @@ export default async function Page({
         ) : ["subscription", "support"].includes(tab) ? (
           <Services
             selectedPlan={q.plan}
+            channel={q.channel}
             business={id}
             tab={tab}
             result={q.result}
