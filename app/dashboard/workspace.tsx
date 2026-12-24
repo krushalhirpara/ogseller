@@ -24,12 +24,14 @@ import { settings, type Workspace } from "../../lib/workspace";
 import { logout } from "../../lib/auth";
 import { save, switchBusiness } from "../../lib/save";
 export default function WorkspaceView({
+  uploadMarket,
   services,
   w,
   tab,
   saved,
   logoutError,
 }: {
+  uploadMarket: string;
   services: React.ReactNode;
   w: Workspace;
   tab: string;
@@ -310,7 +312,8 @@ export default function WorkspaceView({
               </div>
               {services ?? (
                 <Operations
-                  key={tab + id}
+                  key={tab + id + uploadMarket}
+                  uploadMarket={uploadMarket}
                   tab={tab}
                   w={w}
                   market={market}
@@ -350,7 +353,14 @@ export default function WorkspaceView({
                   </table>
                 </div>
               )}
-              {(tab !== "team" || owner) && <Editor mode={tab} w={w} />}
+              {(tab !== "team" || owner) && (
+                <Editor
+                  key={id + tab + uploadMarket}
+                  mode={tab}
+                  w={w}
+                  suggested={uploadMarket}
+                />
+              )}
             </div>
           )}
         </div>

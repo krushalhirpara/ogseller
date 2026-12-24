@@ -22,14 +22,18 @@ export default function Imports({
   business,
   markets,
   batches,
+  preferred,
   initial,
 }: {
   business: string;
   markets: string[];
   batches: Batch[];
+  preferred?: string;
   initial: Kind;
 }) {
-  const [market, channel] = useState(markets[0]),
+  const [market, channel] = useState(
+      preferred && markets.includes(preferred) ? preferred : markets[0],
+    ),
     [kind, category] = useState(initial),
     [sheets, set] = useState<Sheet[]>([]),
     [manual, toggle] = useState(initial !== "Order"),

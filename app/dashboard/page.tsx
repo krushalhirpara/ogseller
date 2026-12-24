@@ -81,6 +81,7 @@ export default async function Page({
   if (!role) return error;
   return (
     <WorkspaceView
+      uploadMarket={typeof q.market === "string" ? q.market : ""}
       services={
         legacy ? (
           <section className="panel">

@@ -13,17 +13,20 @@ import { modules, type Batch } from "../../lib/modules";
 import { reverse } from "../../lib/report-actions";
 import { DataTable } from "../table";
 import Jobs from "./jobs";
+import MarketplaceSetup from "./marketplace-setup";
 import Imports from "./imports";
 import { Trends } from "./trends";
 import type { Workspace } from "../../lib/workspace";
 type Payload = { entries: Entry[]; batches: Batch[] };
 export default function Operations({
+  uploadMarket,
   tab,
   w,
   market,
   start,
   end,
 }: {
+  uploadMarket: string;
   tab: string;
   w: Workspace;
   market: string;
@@ -81,6 +84,11 @@ export default function Operations({
       <div className="panel animate-pulse h-44">Loading workspace records…</div>
     );
   const batches = state.batches;
+  const setup =
+    tab === "dashboard" && w.role !== "viewer" ? (
+      <MarketplaceSetup w={w} batches={batches} />
+    ) : null;
+  if (setup && !state.entries.length) return setup;
   const target: Record<string, Kind> = {
     claims: "Claim",
     products: "Product",
@@ -153,6 +161,7 @@ export default function Operations({
   }
   return (
     <div className="fields">
+      {setup}
       {tab === "reports" && (
         <a className="notice" href={"/api/export?business=" + b}>
           Stream all active records as CSV (all dates and channels)
@@ -163,6 +172,7 @@ export default function Operations({
           business={b}
           markets={w.markets}
           batches={batches}
+          preferred={uploadMarket}
           initial="Order"
         />
       ) : tab === "history" ? (

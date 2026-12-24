@@ -206,7 +206,9 @@ export async function save(
   }
   redirect(
     "/dashboard" +
-      (mode === "notifications" ? "" : "/settings/" + mode) +
+      (mode === "notifications" || mode === "marketplaces"
+        ? ""
+        : "/settings/" + mode) +
       "?business=" +
       id +
       "&saved=1",

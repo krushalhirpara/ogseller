@@ -1,4 +1,4 @@
-export const channels = ["Meesho", "Myntra", "Amazon", "Flipkart"];
+export const channels = ["Meesho", "Myntra", "Amazon", "Flipkart", "AJIO"];
 export const roles = ["manager", "accountant", "viewer"];
 export const settings = [
   "profile",

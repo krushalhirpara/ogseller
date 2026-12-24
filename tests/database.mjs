@@ -101,6 +101,27 @@ const initProfile = async (name) =>
 await initProfile("Original");
 await initProfile("Returning");
 const a = await create();
+await db.exec("reset role");
+await db.exec(
+  readFileSync("supabase/migrations/202612240011_ajio.sql", "utf8"),
+);
+await as(0);
+await rows(
+  "select set_markets('" +
+    a +
+    "',array['Meesho','Flipkart','Amazon','Myntra','AJIO'])",
+);
+assert.equal(
+  (await rows("select marketplace from marketplace_accounts")).length,
+  5,
+);
+await db.exec("begin");
+await rows(
+  `select post_report('${a}','AJIO','Order',repeat('b',64),'ajio.csv','{}','[{"reference":"A1","date":"2026-05-01"}]')`,
+);
+assert.equal((await rows("select marketplace from report_batches"))[0].marketplace, "AJIO");
+await db.exec("rollback");
+await rows("select set_markets('" + a + "',array['Amazon'])");
 await initProfile("Again");
 assert.deepEqual(await rows("select full_name,is_super_admin from profiles"), [
   { full_name: "Original", is_super_admin: false },

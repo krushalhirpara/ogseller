@@ -4,11 +4,13 @@ import { fields, channels, roles, type Workspace } from "../lib/workspace";
 import { save } from "../lib/save";
 import { Button } from "../components/ui/button";
 export default function Editor({
+  suggested = "",
   mode,
   w,
   legacy = w?.legacy,
   defaults = {},
 }: {
+  suggested?: string;
   mode: string;
   w?: Workspace;
   legacy?: boolean;
@@ -28,7 +30,14 @@ export default function Editor({
     expense_mode: w?.expense_mode || "Manual",
     ...(mode === "profile" ? { mobile: w?.mobile || "" } : {}),
   });
-  const [selected, pick] = useState(w?.markets || []);
+  const [selected, pick] = useState(() => {
+    const current = w?.markets || [];
+    return mode === "marketplaces" &&
+      channels.includes(suggested) &&
+      !current.includes(suggested)
+      ? [...current, suggested]
+      : current;
+  });
   const manager = ["owner", "manager", "super_admin"].includes(w?.role || "");
   const disabled =
     !!w &&
@@ -108,7 +117,10 @@ export default function Editor({
         )}
         {(wizard || mode === "marketplaces") && (
           <div hidden={wizard && step !== 1}>
-            <p>Select at least one sales channel.</p>
+            <p>
+              Choose at least one marketplace for report uploads. You can add
+              more from your dashboard.
+            </p>
             <div className="pair">
               {channels.map((n) => (
                 <label className="box" key={n}>
