@@ -10,12 +10,14 @@ export default async function Services({
   business,
   tab,
   result,
+  storeName,
   channel,
   selectedPlan,
 }: {
   business: string;
   tab: string;
   result: string;
+  storeName?: string;
   channel?: string;
   selectedPlan?: string;
 }) {
@@ -61,7 +63,8 @@ export default async function Services({
                 channel && channels.includes(channel)
                   ? "Please help me connect my " +
                     channel +
-                    " seller account. Store name: "
+                    " seller account. Store name: " +
+                    (storeName || "")
                   : ""
               }
               required

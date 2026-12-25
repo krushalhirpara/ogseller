@@ -97,6 +97,7 @@ export default async function Page({
           <Services
             selectedPlan={q.plan}
             channel={q.channel}
+            storeName={typeof q.label === "string" ? q.label.slice(0, 50) : ""}
             business={id}
             tab={tab}
             result={q.result}

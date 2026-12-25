@@ -80,10 +80,23 @@ export default function WorkspaceView({
           style={{ background: "var(--card)" }}
         >
           <Logo />
-          <div className="flex items-center gap-3 text-sm font-semibold">
-            <span style={{ color: "#169266" }}>&#10003; Sign up</span>
-            <span>2 &middot; Connect channel</span>
-            <a href={path("subscription")}>3 &middot; Recharge</a>
+          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold order-last md:order-none w-full md:w-auto">
+            <span className="rounded-full bg-green-600 text-white size-6 grid place-items-center">
+              &#10003;
+            </span>
+            Sign up
+            <span className="w-3 sm:w-12 h-0.5 bg-green-500" />
+            <span className="rounded-full bg-slate-800 text-white size-6 grid place-items-center">
+              2
+            </span>
+            Connect channel
+            <span className="w-3 sm:w-12 h-0.5 bg-slate-200" />
+            <a className="flex items-center gap-2" href={path("subscription")}>
+              <span className="rounded-full bg-slate-400 text-white size-6 grid place-items-center">
+                3
+              </span>
+              Recharge
+            </a>
           </div>
           <div className="flex gap-5">
             <a href={path("support")}>Support</a>
@@ -97,7 +110,7 @@ export default function WorkspaceView({
             Connect your seller account
           </h1>
           <p className="mb-6">
-            Add accounts one at a time to {w.business.name}.
+            Select a marketplace to link a store to {w.business.name}.
           </p>
           {connectionFailed && (
             <p role="alert" className="notice">

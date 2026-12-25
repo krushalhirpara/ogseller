@@ -113,7 +113,7 @@ export async function save(
     redirect(
       legacy
         ? "/dashboard"
-        : "/dashboard?connect=flipkart&business=" + encodeURIComponent(created),
+        : "/dashboard?connect=meesho&business=" + encodeURIComponent(created),
     );
   }
   if (mode === "security") {

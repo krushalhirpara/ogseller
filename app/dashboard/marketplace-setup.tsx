@@ -138,8 +138,8 @@ function Connection({
 }
 type Listing = { status: string; accounts?: Seller[] };
 const options = [
-  ["Meesho", "Supplier panel", "#95145e"],
-  ["Flipkart", "Seller Hub", "#1859ce"],
+  ["Meesho", "Supplier panel", "#590942"],
+  ["Flipkart", "Seller Hub", "#ffe500"],
   ["Amazon", "Seller Central", "#233342"],
   ["AJIO", "Seller portal", "#285569"],
   ["Myntra", "Partner portal", "#bb305a"],
@@ -147,10 +147,12 @@ const options = [
 function Platform({
   name,
   business,
+  company,
   selected,
 }: {
   name: string;
   business: string;
+  company: string;
   selected: boolean;
 }) {
   const base = "/api/" + name.toLowerCase() + "/";
@@ -185,37 +187,25 @@ function Platform({
             .
           </p>
           <form className="mt-4" method="post" action={base + "start" + query}>
-            <label className="block font-semibold">
-              Account name
-              <input
-                className="mt-2 w-full rounded-xl border border-slate-400/40 p-3"
-                name="label"
-                required
-                maxLength={50}
-                pattern=".*\S.*"
-                placeholder="Example: Surat store"
-                disabled={list.status !== "ready"}
-              />
-            </label>
-            <ol className="my-4 list-decimal pl-5 text-sm space-y-2">
-              <li>Give this store a unique name in OgSeller.</li>
-              <li>
-                Choose Connect {name} and sign in to{" "}
+            <AccountFields
+              company={company}
+              disabled={list.status !== "ready"}
+            />
+            {list.status === "ready" && (
+              <p className="mb-4 text-sm">
+                Sign in on{" "}
                 {name === "Amazon"
                   ? "Amazon Seller Central"
                   : "Flipkart Seller Hub"}{" "}
-                with your seller account.
-              </li>
-              <li>
-                Check the store and approve access. You will return here to see
-                the linked account.
-              </li>
-            </ol>
-            <p className="mb-4 text-sm">
-              Enter your password and OTP only on {name}.
-            </p>
+                and approve access. Your password stays with {name}.
+              </p>
+            )}
             {list.status === "ready" ? (
-              <Button type="submit" className="w-full py-3">
+              <Button
+                type="submit"
+                style={{ background: "#1b2530", color: "white" }}
+                className="w-full py-4"
+              >
                 Connect {name}
                 <ArrowRight size={18} />
               </Button>
@@ -266,6 +256,39 @@ function Platform({
     </>
   );
 }
+function AccountFields({
+  company,
+  disabled = false,
+}: {
+  company: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 my-5">
+      {["Store name", "Business"].map((title, i) => (
+        <label key={title} className="relative block">
+          <span
+            className="absolute -top-2.5 left-3 px-1 text-sm font-medium"
+            style={{ background: "var(--card)", color: "var(--muted)" }}
+          >
+            {title}
+          </span>
+          <input
+            className="w-full rounded-xl border border-slate-400/40 px-4 py-4"
+            name={i ? undefined : "label"}
+            readOnly={!!i}
+            value={i ? company : undefined}
+            required={!i}
+            maxLength={50}
+            pattern=".*\S.*"
+            disabled={!i && disabled}
+            placeholder={i ? undefined : "Enter your store name"}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
 export default function MarketplaceSetup({
   w,
   initial = "",
@@ -274,7 +297,7 @@ export default function MarketplaceSetup({
   initial?: string;
 }) {
   const [selected, choose] = useState(
-    options.find(([n]) => n.toLowerCase() === initial)?.[0] || "Flipkart",
+    options.find(([n]) => n.toLowerCase() === initial)?.[0] || "Meesho",
   );
   const manage = ["owner", "manager"].includes(w.role);
   const b = encodeURIComponent(w.business.id);
@@ -296,16 +319,20 @@ export default function MarketplaceSetup({
         <div>
           <h3 style={{ fontSize: 20, fontWeight: 650 }}>Where do you sell?</h3>
           <p>
-            View Amazon orders and Flipkart shipments here. Activity is
-            read-only and separate from accounting totals.
+            {initial
+              ? "Add multiple seller accounts one at a time."
+              : "View Amazon orders and Flipkart shipments here. Activity is read-only and separate from accounting totals."}
           </p>
         </div>
       </div>
-      <div className="p-6">
+      <div className={initial ? "p-5 sm:p-9" : "p-6"}>
         {initial ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {options.map(([name, label, color]) => (
+            <div className="mb-3 font-medium" style={{ color: "var(--muted)" }}>
+              Platform
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {options.slice(0, 2).map(([name, label, color]) => (
                 <button
                   key={name}
                   onClick={() => choose(name)}
@@ -321,9 +348,16 @@ export default function MarketplaceSetup({
                 >
                   <span
                     className="rounded-xl text-white grid place-items-center text-xl font-bold"
-                    style={{ width: 42, height: 42, background: color }}
+                    style={{
+                      width: 48,
+                      height: 48,
+                      background: color,
+                      color: name === "Meesho" ? "#ffa200" : "#1748c8",
+                      fontSize: 32,
+                      fontStyle: name === "Flipkart" ? "italic" : "normal",
+                    }}
                   >
-                    {name[0]}
+                    {name === "Meesho" ? "m" : "f"}
                   </span>
                   <span className="flex-1">
                     <strong>{name}</strong>
@@ -333,32 +367,64 @@ export default function MarketplaceSetup({
                 </button>
               ))}
             </div>
+            <div className="flex flex-wrap gap-3 mt-3 items-center">
+              {options.slice(2).map(([name, label, color]) => (
+                <button
+                  key={name}
+                  type="button"
+                  title={label}
+                  aria-pressed={selected === name}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-1 py-1"
+                  style={{
+                    background:
+                      selected === name ? "var(--wash)" : "transparent",
+                    color: selected === name ? "var(--blue)" : "var(--muted)",
+                  }}
+                  onClick={() => choose(name)}
+                >
+                  <span
+                    className="grid place-items-center rounded-md text-white text-xs font-bold size-5"
+                    style={{ background: color }}
+                  >
+                    {name[0]}
+                  </span>
+                  {name}
+                </button>
+              ))}
+            </div>
             {!["Amazon", "Flipkart"].includes(selected) && (
-              <div
-                className="mt-6 rounded-xl p-4"
-                style={{ background: "var(--bg)" }}
-                role="status"
+              <form
+                key={selected}
+                method="get"
+                action="/dashboard/support"
+                className="mt-7"
               >
-                <h4 className="font-semibold">{selected} account details</h4>
-                <p>
-                  Direct sign-in is unavailable until OgSeller has partner
-                  access. Contact support with your store name and marketplace.
-                  Keep passwords and OTPs private.
+                <input type="hidden" name="business" value={w.business.id} />
+                <input type="hidden" name="channel" value={selected} />
+                <h4 className="font-semibold">
+                  {selected} {options.find(([name]) => name === selected)?.[1]}{" "}
+                  access
+                </h4>
+                <AccountFields company={w.business.name} />
+                <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
+                  Direct connection is unavailable for {selected}. Review your
+                  request on the support page before sending. Never share a
+                  password or OTP.
                 </p>
-                <a
-                  className="underline"
-                  href={
-                    "/dashboard/support?business=" + b + "&channel=" + selected
-                  }
+                <Button
+                  type="submit"
+                  className="w-full py-4"
+                  style={{ background: "#1b2530", color: "white" }}
                 >
                   Contact support about {selected}
-                </a>
-              </div>
+                  <ArrowRight />
+                </Button>
+              </form>
             )}
           </>
         ) : (
           <form method="get" action="/dashboard">
-            <input type="hidden" name="connect" value="flipkart" />
+            <input type="hidden" name="connect" value="meesho" />
             <input type="hidden" name="business" value={w.business.id} />
             <Button type="submit" className="px-5 py-3 w-full sm:w-auto">
               <Plus size={19} aria-hidden="true" />
@@ -372,6 +438,7 @@ export default function MarketplaceSetup({
             name={name}
             selected={!!initial && selected === name}
             business={w.business.id}
+            company={w.business.name}
           />
         ))}
       </div>

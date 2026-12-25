@@ -36,6 +36,12 @@ test("dashboard separates API connections from manual reporting", () => {
   expect(render("owner")).toContain("Flipkart account details");
   expect(render("owner", "amazon")).toContain("Amazon account details");
   expect(render("owner", "meesho")).toContain("Contact support about Meesho");
+  expect(render("owner", "")).toContain('name="connect" value="meesho"');
+  const request = render("owner", "meesho");
+  expect(request).toContain('action="/dashboard/support"');
+  expect(request).toContain('name="channel" value="Meesho"');
+  expect(request).toContain("Store name");
+  expect(request).not.toContain('type="password"');
   expect(render("owner")).toContain("Seller Central");
   expect(render("owner")).toContain("Seller Hub");
   expect(render("owner")).not.toContain("Upload report");
