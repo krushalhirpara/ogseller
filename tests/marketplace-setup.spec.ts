@@ -35,12 +35,17 @@ test("dashboard separates API connections from manual reporting", () => {
   expect(render("owner", "")).toContain('name="business" value="shop"');
   expect(render("owner")).toContain("Flipkart account details");
   expect(render("owner", "amazon")).toContain("Amazon account details");
-  expect(render("owner", "meesho")).toContain("Contact support about Meesho");
   expect(render("owner", "")).toContain('name="connect" value="meesho"');
   const request = render("owner", "meesho");
-  expect(request).toContain('action="/dashboard/support"');
-  expect(request).toContain('name="channel" value="Meesho"');
-  expect(request).toContain("Store name");
+  expect(request).toContain("Meesho Supplier panel login");
+  expect(request).toContain("Email registered on Meesho");
+  expect(request).toContain("Meesho password");
+  expect(request).toContain(
+    'href="https://supplier.meesho.com/panel/v3/new/login"',
+  );
+  expect(request).not.toContain("<input");
+  expect(request).not.toContain("Store name");
+  expect(render("owner", "ajio")).toContain('action="/dashboard/support"');
   expect(request).not.toContain('type="password"');
   expect(render("owner")).toContain("Seller Central");
   expect(render("owner")).toContain("Seller Hub");

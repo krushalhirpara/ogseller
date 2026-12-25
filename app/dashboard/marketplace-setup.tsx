@@ -1,7 +1,15 @@
 ﻿"use client";
 import { useCallback, useState, useEffect, useRef } from "react";
 import { Button } from "../../components/ui/button";
-import { Store, Link2, Check, Plus, ArrowRight } from "lucide-react";
+import {
+  Store,
+  Link2,
+  Check,
+  Plus,
+  ArrowRight,
+  EyeOff,
+  ExternalLink,
+} from "lucide-react";
 import type { Workspace } from "../../lib/workspace";
 type Result = {
   status:
@@ -256,6 +264,49 @@ function Platform({
     </>
   );
 }
+function MeeshoLogin() {
+  return (
+    <div className="mt-8">
+      <h4 className="font-semibold">Meesho Supplier panel login</h4>
+      <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+        Preview only. Sign in on Meesho in a new tab. This does not link your
+        store to OgSeller.
+      </p>
+      <div className="my-7 grid gap-5 sm:grid-cols-2">
+        {["Email", "Password"].map((field) => (
+          <div
+            key={field}
+            className="relative flex items-center justify-between rounded-xl border px-4 py-5"
+            style={{ borderColor: "var(--line)", color: "var(--muted)" }}
+          >
+            <span
+              className="absolute -top-2.5 left-3 px-1 text-sm font-medium"
+              style={{ background: "var(--card)" }}
+            >
+              {field}
+            </span>
+            {field === "Email" ? (
+              "Email registered on Meesho"
+            ) : (
+              <>
+                Meesho password <EyeOff aria-hidden="true" />
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+      <a
+        className="flex w-full items-center justify-center gap-2 rounded-xl py-4 font-semibold"
+        style={{ background: "#1b2530", color: "white" }}
+        href="https://supplier.meesho.com/panel/v3/new/login"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Sign in on Meesho <ExternalLink aria-hidden="true" />
+      </a>
+    </div>
+  );
+}
 function AccountFields({
   company,
   disabled = false,
@@ -392,7 +443,8 @@ export default function MarketplaceSetup({
                 </button>
               ))}
             </div>
-            {!["Amazon", "Flipkart"].includes(selected) && (
+            {selected === "Meesho" && <MeeshoLogin />}
+            {["AJIO", "Myntra"].includes(selected) && (
               <form
                 key={selected}
                 method="get"
